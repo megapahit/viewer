@@ -1,52 +1,13 @@
 message("By default, the situation is assumed to be the strictest, an Apple Silicon Mac with the default security settings. Running a native self-built viewer on it without correct codesigning would lead to a crash. Also, codesigning requires administrative access. If you believe you're not in such a situation, you can remove the sudos in this file.")
-execute_process(
-    COMMAND sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET}
+# Libraries in Frameworks/ are found by SignBundleRun.cmake, so they are not listed here.
+set(_sign_dir ${viewer_BINARY_DIR}/${VIEWER_CHANNEL}.app/Contents)
+set(_sign_cmd sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET})
+set(_sign_paths
         Frameworks/Chromium\ Embedded\ Framework.framework/Libraries/libEGL.dylib
         Frameworks/Chromium\ Embedded\ Framework.framework/Libraries/libGLESv2.dylib
         Frameworks/Chromium\ Embedded\ Framework.framework/Libraries/libcef_sandbox.dylib
         Frameworks/Chromium\ Embedded\ Framework.framework/Libraries/libvk_swiftshader.dylib
         Frameworks/Chromium\ Embedded\ Framework.framework
-        Frameworks/libalut.0.dylib
-        Frameworks/libapr-1.0.dylib
-        Frameworks/libaprutil-1.0.dylib
-        Frameworks/libboost_atomic-mt.dylib
-        Frameworks/libboost_context-mt.dylib
-        Frameworks/libboost_date_time-mt.dylib
-        Frameworks/libboost_fiber-mt.dylib
-        Frameworks/libboost_filesystem-mt.dylib
-        Frameworks/libboost_process-mt.dylib
-        Frameworks/libboost_program_options-mt.dylib
-        Frameworks/libboost_regex-mt.dylib
-        Frameworks/libboost_system-mt.dylib
-        Frameworks/libboost_thread-mt.dylib
-        Frameworks/libboost_url-mt.dylib
-        Frameworks/libbrotlicommon.1.2.1.dylib
-        Frameworks/libbrotlidec.1.2.1.dylib
-        Frameworks/libbz2.1.0.8.dylib
-        Frameworks/libdiscord_partner_sdk.dylib
-        Frameworks/libexpat.1.14.0.dylib
-        Frameworks/libfreetype.6.dylib
-        Frameworks/libhunspell-1.7.0.dylib
-        Frameworks/libiconv.2.dylib
-        Frameworks/libicudata.78.3.dylib
-        Frameworks/libicui18n.78.3.dylib
-        Frameworks/libicuuc.78.3.dylib
-        Frameworks/libjpeg.8.3.2.dylib
-        Frameworks/libllwebrtc.dylib
-        Frameworks/libminizip.1.dylib
-        Frameworks/libncurses.6.dylib
-        Frameworks/libndofdev.dylib
-        Frameworks/libnghttp2.14.dylib
-        Frameworks/libogg.0.dylib
-        Frameworks/libopenal.1.25.2.dylib
-        Frameworks/libopenjp2.2.5.4.dylib
-        Frameworks/libpng16.16.dylib
-        Frameworks/libSDL3.0.dylib
-        Frameworks/libvorbis.0.dylib
-        Frameworks/libvorbisenc.2.dylib
-        Frameworks/libvorbisfile.3.dylib
-        Frameworks/libxml2.16.dylib
-        Frameworks/libz.1.4.dylib
         Resources/libndofdev.dylib
         Resources/SLPlugin.app/Contents/Frameworks/media_plugin_cef.dylib
         Resources/SLPlugin.app/Contents/Frameworks/media_plugin_libvlc.dylib
@@ -392,8 +353,8 @@ execute_process(
         Resources/SLPlugin.app/Contents/Frameworks/DullahanHelper\ \(Alerts\).app/Contents/MacOS/DullahanHelper\ \(Alerts\)
         Resources/SLPlugin.app/Contents/Frameworks/DullahanHelper\ \(GPU\).app/Contents/MacOS/DullahanHelper\ \(GPU\)
         Resources/SLPlugin.app/Contents/Frameworks/DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
-        WORKING_DIRECTORY ${viewer_BINARY_DIR}/${VIEWER_CHANNEL}.app/Contents
     )
+include("${CMAKE_CURRENT_SOURCE_DIR}/SignBundleRun.cmake")
 execute_process(
     COMMAND sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET}
         DullahanHelper.app
