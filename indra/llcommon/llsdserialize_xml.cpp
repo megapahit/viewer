@@ -62,6 +62,7 @@ LLSDXMLFormatter::~LLSDXMLFormatter()
 S32 LLSDXMLFormatter::format(const LLSD& data, std::ostream& ostr,
                              EFormatterOptions options) const
 {
+    LLSDParser::LLSDClassicLocaleGuard locale_guard(ostr);
     std::streamsize old_precision = ostr.precision(25);
     std::ios_base::iostate old_exceptions = ostr.exceptions();
     // Merged exception mask: preserve the caller's bits and add failbit|badbit
@@ -419,9 +420,11 @@ static unsigned get_till_eol(std::istream& input, char *buf, unsigned bufsize)
     unsigned count = 0;
     while (count < bufsize && input.good())
     {
-        char c = input.get();
-        buf[count++] = c;
-        if (is_eol(c))
+        int c = input.get();
+        if (c == std::char_traits<char>::eof())
+            break;
+        buf[count++] = static_cast<char>(c);
+        if (is_eol(static_cast<char>(c)))
             break;
     }
     return count;
@@ -464,27 +467,31 @@ S32 LLSDXMLParser::Impl::parse(std::istream& input, LLSD& data)
     // XML_ParseBuffer and the buffer manipulations are illegal
     // futhermore, it isn't clear that the expat buffer semantics are
     // preserved
-
-    status = XML_ParseBuffer(mParser, 0, true);
-    if (status == XML_STATUS_ERROR && !mGracefullStop)
+    if (!mGracefullStop) // haven't found the end yet
     {
-        if (buffer)
+        status = XML_ParseBuffer(mParser, 0, true);
+        // A lack of error doesn't mean that we found the end.
+        // An incomplete xml is an error by itself.
+        if (status == XML_STATUS_ERROR || !mGracefullStop)
         {
-            ((char*) buffer)[count ? count - 1 : 0] = '\0';
-            if (mEmitErrors)
+            if (buffer)
             {
-                LL_INFOS() << "LLSDXMLParser::Impl::parse: XML_STATUS_ERROR parsing:" << (char*)buffer << LL_ENDL;
+                ((char*)buffer)[count ? count - 1 : 0] = '\0';
+                if (mEmitErrors)
+                {
+                    LL_INFOS() << "LLSDXMLParser::Impl::parse: XML_STATUS_ERROR parsing:" << (char*)buffer << LL_ENDL;
+                }
             }
-        }
-        else
-        {
-            if (mEmitErrors)
+            else
             {
-                LL_INFOS() << "LLSDXMLParser::Impl::parse: XML_STATUS_ERROR, null buffer" << LL_ENDL;
+                if (mEmitErrors)
+                {
+                    LL_INFOS() << "LLSDXMLParser::Impl::parse: XML_STATUS_ERROR, null buffer" << LL_ENDL;
+                }
             }
+            data = LLSD();
+            return LLSDParser::PARSE_FAILURE;
         }
-        data = LLSD();
-        return LLSDParser::PARSE_FAILURE;
     }
 
     clear_eol(input);
@@ -815,7 +822,6 @@ void LLSDXMLParser::Impl::endElementHandler(const XML_Char* name)
                     // std::istringstream::operator>>(int&), which would not consume the
                     // ".23" portion.
 
-                    // Utilizes implementation used internally by LLSD::ImplString::asInteger
                     value = (int)llsd::string_to_real(mCurrentContent);
                 }
             }
@@ -823,8 +829,7 @@ void LLSDXMLParser::Impl::endElementHandler(const XML_Char* name)
 
         case ELEMENT_REAL:
             {
-                // Utilizes implementation used internally by LLSD::ImplString::asReal
-                value = llsd::string_to_real(mCurrentContent);
+                value = llsd::string_to_real_classic(mCurrentContent);
 
                 // removed since this breaks when locale has decimal separator that isn't '.'
                 // investigated changing local to something compatible each time but deemed higher

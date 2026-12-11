@@ -93,14 +93,14 @@ public:
     virtual void notify(const std::vector<std::string>& filenames);
 
 private:
-    LLModelPreview* mMP;
+    LLHandle<LLModelPreview> mMP;
     S32 mLOD;
 };
 
 LLMeshFilePicker::LLMeshFilePicker(LLModelPreview* mp, S32 lod)
 : LLFilePickerThread(LLFilePicker::FFLOAD_MODEL)
     {
-        mMP = mp;
+        mMP = mp->getHandle();
         mLOD = lod;
     }
 
@@ -111,14 +111,20 @@ void LLMeshFilePicker::notify(const std::vector<std::string>& filenames)
         return;
     }
 
+    LLModelPreview* mp = mMP.get();
+    if (!mp)
+    {
+        return;
+    }
+
     if (filenames.size() > 0)
     {
-        mMP->loadModel(filenames[0], mLOD);
+        mp->loadModel(filenames[0], mLOD);
     }
     else
     {
         //closes floater
-        mMP->loadModel(std::string(), mLOD);
+        mp->loadModel(std::string(), mLOD);
     }
 }
 
@@ -1185,11 +1191,33 @@ void LLFloaterModelPreview::onPhysicsStageExecute(LLUICtrl* ctrl, void* data)
             for (S32 i = 0; i < sInstance->mModelPreview->mModel[LLModel::LOD_PHYSICS].size(); ++i)
             {
                 LLModel* mdl = sInstance->mModelPreview->mModel[LLModel::LOD_PHYSICS][i];
+                if (!mdl)
+                {
+                    continue;
+                }
                 DecompRequest* request = new DecompRequest(stage, mdl);
+                if (!request->isValid())
+                {
+                    LL_WARNS() << "Skipping decomposition request for model with insufficient geometry." << LL_ENDL;
+                    delete request;
+                    continue;
+                }
                 sInstance->mCurRequest.insert(request);
                 gMeshRepo.mDecompThread->submitRequest(request);
             }
         }
+
+        if (sInstance->mCurRequest.empty())
+        {
+            // No valid requests were submitted
+            LL_WARNS() << "No valid decomposition requests for stage " << stage << "; nothing to do." << LL_ENDL;
+            if (sInstance->mModelPreview)
+            {
+                sInstance->mModelPreview->updateStatusMessages();
+            }
+            return;
+        }
+
         if (stage == "Analyze")
         {
             sInstance->setStatusMessage(sInstance->getString("decomposing"));
