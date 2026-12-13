@@ -2297,7 +2297,9 @@ LLVector3d LLAgentCamera::getFocusOffsetInitial()
 F32 LLAgentCamera::getCameraOffsetScale() const
 {
     static LLCachedControl<F32> camera_offset_scale(gSavedSettings, "CameraOffsetScale");
-    static LLCachedControl<F32> camera_offset_scale_rlv(gSavedSettings, "CameraOffsetScaleRLVa");
+    // RLVa only declares this setting when it's turned on, so give it a default
+    // like the other RLVa camera settings; without one the viewer stops at login.
+    static LLCachedControl<F32> camera_offset_scale_rlv(gSavedSettings, "CameraOffsetScaleRLVa", 0.0f);
     return (ECameraPreset::CAMERA_RLV_SETCAM_VIEW != mCameraPreset) ? camera_offset_scale : camera_offset_scale_rlv;
 }
 // [/RLVa:KB]
