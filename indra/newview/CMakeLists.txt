@@ -2458,6 +2458,7 @@ elseif (CMAKE_CXX_COMPILER_ID MATCHES GNU)
         llpanelmaininventory.cpp
         llpathfindingnavmesh.cpp
         llsidepanelinventory.cpp
+        rlvcommon.cpp
         PROPERTIES COMPILE_FLAGS -Wno-dangling-reference
     )
     set_source_files_properties(
@@ -2470,6 +2471,10 @@ elseif (CMAKE_CXX_COMPILER_ID MATCHES GNU)
         llpaneloutfitedit.cpp
         llviewerassetstorage.cpp
         PROPERTIES COMPILE_FLAGS -Wno-array-bounds)
+    set_source_files_properties(
+        rlvhandler.cpp
+        PROPERTIES COMPILE_FLAGS "-Wno-array-bounds -Wno-dangling-reference"
+    )
 endif ()
 
 message("Copying fonts")
