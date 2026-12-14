@@ -21,5 +21,6 @@ ports:
   - name: 'minizip'
   - name: 'nghttp2'
   - name: 'openjpeg'
+  - name: 'SDL3'
   - name: 'libvorbis'
   - name: 'xxhashlib'
