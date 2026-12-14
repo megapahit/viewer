@@ -139,7 +139,8 @@ if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKIN
             COMMAND sed -i "" -e "s/linux/FreeBSD/" dae/daeUtils.cpp
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/3p-colladadom-2.3-r11/src
         )
-    elseif (${LINUX_DISTRO} MATCHES freedesktop)
+    elseif (${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)))
+        # Boost.cmake builds Boost into the prebuilt dirs here too.
         set(BOOST_CFLAGS -I${LIBS_PREBUILT_DIR}/include)
         set(BOOST_LIBS -L${ARCH_PREBUILT_DIRS_RELEASE})
     endif ()
