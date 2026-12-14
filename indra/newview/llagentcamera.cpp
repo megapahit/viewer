@@ -2238,7 +2238,7 @@ bool LLAgentCamera::clampCameraPosition(LLVector3d& posCamGlobal, const LLVector
         m_fRlvMinDist = true;
     }
 
-    if (!isnan(nDistMult))
+    if (!std::isnan(nDistMult))
     {
         posCamGlobal = posCamRefGlobal + nDistMult * offsetCamera;
         m_posRlvRefGlobal = posCamRefGlobal;
