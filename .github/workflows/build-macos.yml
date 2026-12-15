@@ -88,32 +88,43 @@ jobs:
         shell: bash
         run: echo "version=$(cat indra/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
 
-      - name: Package .app into a .zip
+      - name: Package .app into a .dmg
         shell: bash
         run: |
           cd build-macos/newview
-          ditto -c -k --keepParent "Megapahit.app" \
-            "Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).zip"
+          dmg="Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).dmg"
+          mkdir dmg-root
+          ditto Megapahit.app dmg-root/Megapahit.app
+          ln -s /Applications dmg-root/Applications
+          # hdiutil sometimes fails with "Resource busy" on hosted runners.
+          for attempt in 1 2 3; do
+            hdiutil create -volname Megapahit -srcfolder dmg-root -fs HFS+ \
+              -format UDZO -imagekey zlib-level=9 -ov "$dmg" && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
+          rm -rf dmg-root
 
       - name: Verify signature survived packaging
         shell: bash
         run: |
           cd build-macos/newview
           mkdir -p verify-tmp
-          ditto -x -k Megapahit-*-macos-*.zip verify-tmp/
-          codesign --verify --deep --strict --verbose=2 verify-tmp/Megapahit.app || {
+          hdiutil attach -readonly -nobrowse -mountpoint verify-tmp Megapahit-*-macos-*.dmg
+          status=0
+          codesign --verify --deep --strict --verbose=2 verify-tmp/Megapahit.app || status=1
+          hdiutil detach verify-tmp || hdiutil detach -force verify-tmp
+          if [ "$status" != 0 ]; then
             echo "Signature verification FAILED"
-            rm -rf verify-tmp
             exit 1
-          }
-          rm -rf verify-tmp
+          fi
           echo "Signature verified intact."
 
       - name: Upload app artifact
         uses: actions/upload-artifact@v6
         with:
           name: megapahit-macos-${{ steps.version.outputs.version }}
-          path: build-macos/newview/Megapahit-*-macos-*.zip
+          path: build-macos/newview/Megapahit-*-macos-*.dmg
           if-no-files-found: error
 
       - name: Upload to release
@@ -121,5 +132,5 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: ${{ github.ref_name }}
-          files: build-macos/newview/Megapahit-*-macos-*.zip
+          files: build-macos/newview/Megapahit-*-macos-*.dmg
           prerelease: ${{ startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'build/') }}
