@@ -1,0 +1,58 @@
+name: Linux AppImage Build
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    tags:
+      - 'test/*'
+      - 'build/*'
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-appimage:
+    name: Linux AppImage (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    # Same Debian trixie base that scripts/appimage/build-appimage.sh uses
+    # locally, so CI and local builds match.
+    container: debian:trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Install git
+        run: apt-get update -qq && apt-get install -y --no-install-recommends git ca-certificates
+
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Build AppImage
+        env:
+          BUILD_DIR: ${{ github.workspace }}/build-appimage/${{ matrix.arch }}
+          OUT_DIR: ${{ github.workspace }}/build-appimage
+        run: scripts/appimage/build-in-container.sh
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: megapahit-linux-${{ matrix.arch }}
+          path: build-appimage/Megapahit-*-${{ matrix.arch }}.AppImage
+          if-no-files-found: error
+
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          files: build-appimage/Megapahit-*-${{ matrix.arch }}.AppImage
+          prerelease: ${{ startsWith(github.ref_name, 'test/') || startsWith(github.ref_name, 'build/') }}
