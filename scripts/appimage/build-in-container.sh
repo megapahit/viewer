@@ -178,6 +178,22 @@ LD_LIBRARY_PATH="$APPDIR/usr/lib/$MULTIARCH/megapahit:$BUILD_DIR/packages/lib/re
         --icon-file "$SRC_DIR/indra/newview/icons/hicolor/256x256/apps/megapahit.png" \
         --custom-apprun "$BUILD_DIR/AppRun"
 
+# --- CEF ---------------------------------------------------------------------
+# CEF looks for its resources (icudtl.dat, *.pak, the V8 snapshots) next to
+# the libcef.so it loaded. linuxdeploy copies libcef.so into usr/lib and
+# points the CEF plugin and dullahan_host there, away from those files, so
+# every CEF process aborts at startup (SIGTRAP). Drop the copy and point both
+# back at the original.
+
+CEF_DIR="$APPDIR/usr/lib/$MULTIARCH/megapahit"
+if [ -f "$CEF_DIR/libcef.so" ]; then
+    info "Pointing CEF at its own libcef.so"
+    rm -f "$APPDIR/usr/lib/libcef.so"
+    patchelf --set-rpath '$ORIGIN:$ORIGIN/../..' "$CEF_DIR/libmedia_plugin_cef.so"
+    patchelf --set-rpath "\$ORIGIN/../../lib/$MULTIARCH/megapahit:\$ORIGIN/../../lib" \
+        "$APPDIR/usr/libexec/megapahit/dullahan_host"
+fi
+
 # --- Pack ------------------------------------------------------------------
 
 OUTPUT="$OUT_DIR/Megapahit-$VERSION-$ARCH.AppImage"
