@@ -25,8 +25,10 @@ if (NDOF)
           DESTINATION ${CMAKE_BINARY_DIR}
           )
         set(ENV{USE_SDL3} 1)
+        # SDL3 may have been built into the prebuilt dirs rather than
+        # installed system-wide, and only the static library is used.
         execute_process(
-          COMMAND make -j${MAKE_JOBS}
+          COMMAND make -j${MAKE_JOBS} CPPFLAGS=-I${LIBS_PREBUILT_DIR}/include libndofdev.a
           WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/libndofdev-master
           RESULT_VARIABLE libndofdev_installed
           )
