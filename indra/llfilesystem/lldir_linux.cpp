@@ -100,6 +100,23 @@ static std::string getLinuxRunContextDescription(const std::string& executable_p
     return "Standard install or archive extraction";
 }
 
+#ifdef APP_INSTALL_PREFIX
+// The viewer is installed as <prefix>/bin/<binary>, and its data, helper and
+// plugin paths are fixed at build time under APP_INSTALL_PREFIX (normally
+// /usr). If the whole tree was moved, for example when it runs from inside a
+// mounted AppImage, rebase those paths onto the prefix it actually runs from.
+static std::string rebaseInstallPath(const std::string& built_path,
+                                     const std::string& runtime_prefix)
+{
+    const std::string built_prefix = APP_INSTALL_PREFIX;
+    if (built_path.compare(0, built_prefix.size(), built_prefix) != 0)
+    {
+        return built_path;
+    }
+    return runtime_prefix + built_path.substr(built_prefix.size());
+}
+#endif
+
 LLDir_Linux::LLDir_Linux()
 {
     mDirDelimiter = "/";
@@ -155,6 +172,7 @@ LLDir_Linux::LLDir_Linux()
     // *NOTE: /proc/%d/exe doesn't work on FreeBSD. But that's ok,
     // because this is the linux implementation.
 
+    std::string exe_dir;
     snprintf (path, sizeof(path), "/proc/%d/exe", (int) getpid ());
     int rc = readlink (path, tmp_str, sizeof (tmp_str)-1);  /* Flawfinder: ignore */
     if ( (rc != -1) && (rc <= ((int) sizeof (tmp_str)-1)) )
@@ -167,6 +185,7 @@ LLDir_Linux::LLDir_Linux()
             *path_end = '\0';
             //mExecutableDir = tmp_str;
             mWorkingDir = tmp_str;
+            exe_dir = tmp_str;
             mExecutableFilename = path_end+1;
         }
         else
@@ -175,8 +194,37 @@ LLDir_Linux::LLDir_Linux()
         }
     }
 
+#ifdef APP_INSTALL_PREFIX
+    bool relocated = false;
+    std::string runtime_prefix;
+    if (exe_dir.size() > 4 && exe_dir.compare(exe_dir.size() - 4, 4, "/bin") == 0)
+    {
+        runtime_prefix = exe_dir.substr(0, exe_dir.size() - 4);
+    }
+    if (!runtime_prefix.empty() && runtime_prefix != APP_INSTALL_PREFIX)
+    {
+        std::error_code ec;
+        std::string ro_data_dir = rebaseInstallPath(mAppRODataDir, runtime_prefix);
+        // Only switch if the moved tree really has the data folder, so an
+        // unusual install never behaves worse than before.
+        if (std::filesystem::is_directory(ro_data_dir, ec))
+        {
+            mAppRODataDir = ro_data_dir;
+            mExecutableDir = rebaseInstallPath(mExecutableDir, runtime_prefix);
+            mSkinBaseDir = mAppRODataDir + mDirDelimiter + "skins";
+            relocated = true;
+            LL_INFOS() << "Running relocated from " << runtime_prefix << LL_ENDL;
+        }
+    }
+#endif
+
 #ifdef APP_PLUGIN_DIR
+#ifdef APP_INSTALL_PREFIX
+    mLLPluginDir = relocated ? rebaseInstallPath(APP_PLUGIN_DIR, runtime_prefix)
+                             : std::string(APP_PLUGIN_DIR);
+#else
     mLLPluginDir = APP_PLUGIN_DIR;
+#endif
 #else
     mLLPluginDir = mExecutableDir + mDirDelimiter + "llplugin";
 #endif

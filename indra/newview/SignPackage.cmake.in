@@ -355,13 +355,18 @@ set(_sign_paths
         Resources/SLPlugin.app/Contents/Frameworks/DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
     )
 include("${CMAKE_CURRENT_SOURCE_DIR}/SignBundleRun.cmake")
+# Every CEF helper needs disable-library-validation from slplugin.entitlements:
+# with an ad-hoc signature there is no Team ID, so under the hardened runtime
+# macOS refuses to let a helper without it load the CEF framework, and CEF exits.
 execute_process(
     COMMAND sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET}
+        --entitlements ${CMAKE_SOURCE_DIR}/newview/slplugin.entitlements
         DullahanHelper.app
     COMMAND sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET}
         --entitlements ${CMAKE_SOURCE_DIR}/newview/slplugin.entitlements
         DullahanHelper\ \(Renderer\).app/Contents/MacOS/DullahanHelper\ \(Renderer\)
     COMMAND sudo codesign -f -s ${SIGNING_IDENTITY} --timestamp -o runtime --runtime-version ${CMAKE_OSX_DEPLOYMENT_TARGET}
+        --entitlements ${CMAKE_SOURCE_DIR}/newview/slplugin.entitlements
         --deep
         DullahanHelper\ \(Alerts\).app
         DullahanHelper\ \(GPU\).app

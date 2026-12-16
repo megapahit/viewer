@@ -849,6 +849,13 @@ LLVOAvatar::~LLVOAvatar()
 {
     sInstances.remove(this);
 
+    // A group-tint request may still be waiting for its reply; without this the
+    // processor would notify a deleted avatar when one arrives.
+    if (LLAvatarPropertiesProcessor::instanceExists())
+    {
+        LLAvatarPropertiesProcessor::getInstance()->removeObserver(getID(), this);
+    }
+
     static LLCachedControl<bool> show_arrival_departures(gSavedSettings, "IMShowArrivalsDepartures", false);
     if (show_arrival_departures && !isSelf())
     {
