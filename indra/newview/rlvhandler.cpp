@@ -2993,9 +2993,15 @@ ERlvCmdRet RlvForceCamEyeFocusOffsetHandler::onCommand(const RlvCommand& rlvCmd)
 	}
 
 	if (!sdControlValue.isUndefined())
+	{
+		// Switch to our view first since that overwrites all three values with the current ones
+		gRlvHandler.setCameraOverride(true);
 		pControl->setValue(sdControlValue);
+	}
 	else
+	{
 		pControl->resetToDefault();
+	}
 
 	// NOTE: this doesn't necessarily release the camera preset even if all 3 are at their default now (e.g. @setcam is currently set)
 	gRlvHandler.setCameraOverride( (!pEyeOffsetControl->isDefault()) || (!pEyeOffsetScaleControl->isDefault()) || (!pFocusOffsetControl->isDefault()) );

@@ -2832,10 +2832,14 @@ void LLAgentCamera::switchCameraPreset(ECameraPreset preset)
             }
             else
             {
-                // When switching to our view, copy the current values
-                gSavedSettings.setVector3("CameraOffsetRLVaView", getCameraOffsetInitial());
-                gSavedSettings.setVector3d("FocusOffsetRLVaView", getFocusOffsetInitial());
-                gSavedSettings.setF32("CameraOffsetScaleRLVa", getCameraOffsetScale());
+                // When switching to our view, copy the current values; but not over a value that an object has just set,
+                // since the restriction that brought us here stores its value before the view is switched
+                if (!gRlvHandler.hasBehaviour(RLV_BHVR_SETCAM_EYEOFFSET))
+                    gSavedSettings.setVector3("CameraOffsetRLVaView", getCameraOffsetInitial());
+                if (!gRlvHandler.hasBehaviour(RLV_BHVR_SETCAM_FOCUSOFFSET))
+                    gSavedSettings.setVector3d("FocusOffsetRLVaView", getFocusOffsetInitial());
+                if (!gRlvHandler.hasBehaviour(RLV_BHVR_SETCAM_EYEOFFSETSCALE))
+                    gSavedSettings.setF32("CameraOffsetScaleRLVa", getCameraOffsetScale());
             }
         }
     }
