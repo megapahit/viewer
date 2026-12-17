@@ -473,6 +473,8 @@ public:
     void            standUp();
     /// @brief ground-sit at agent's current position
     void            sitDown();
+    // game-control ground-sit
+    void            sitDownNearby();
     const LLUUID&   getSitObjectID() const                 { return mSitObjectID; }
     void            setSitObjectID(const LLUUID& objectID) { mSitObjectID = objectID; }
 private:
