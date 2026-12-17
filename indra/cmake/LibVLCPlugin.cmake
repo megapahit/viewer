@@ -25,7 +25,7 @@ if (LIBVLCPLUGIN)
             file(WRITE ${PREBUILD_TRACKING_DIR}/vlc_installed "0")
         endif ()
         execute_process(
-            COMMAND hdiutil attach -noverify vlc-3.0.24-${ARCHITECTURE}.dmg
+            COMMAND diskutil image attach vlc-3.0.24-${ARCHITECTURE}.dmg
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
             )
         target_include_directories( ll::libvlc SYSTEM INTERFACE /Volumes/VLC\ media\ player/VLC.app/Contents/MacOS/include)

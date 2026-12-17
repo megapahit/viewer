@@ -34,7 +34,7 @@ if (USE_FMODSTUDIO)
       file(MAKE_DIRECTORY ${ARCH_PREBUILT_DIRS_RELEASE})
       if (DARWIN)
         execute_process(
-          COMMAND hdiutil attach -noverify fmodstudioapi20235mac-installer.dmg
+          COMMAND diskutil image attach -noverify fmodstudioapi20235mac-installer.dmg
           WORKING_DIRECTORY $ENV{HOME}/Downloads
           )
         file(
@@ -57,7 +57,7 @@ if (USE_FMODSTUDIO)
           WORKING_DIRECTORY /Volumes/FMOD\ Programmers\ API\ Mac/FMOD\ Programmers\ API/api/core
           )
         execute_process(
-          COMMAND hdiutil detach FMOD\ Programmers\ API\ Mac
+          COMMAND diskutil eject FMOD\ Programmers\ API\ Mac
           WORKING_DIRECTORY /Volumes
           RESULT_VARIABLE fmodstudio_installed
           )
