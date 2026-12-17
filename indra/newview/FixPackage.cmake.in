@@ -127,7 +127,7 @@ file(CHMOD
     )
 
 execute_process(
-    COMMAND hdiutil detach /Volumes/VLC\ media\ player
+    COMMAND diskutil eject /Volumes/VLC\ media\ player
     COMMAND lipo libalut.0.dylib
         -thin ${CMAKE_OSX_ARCHITECTURES}
         -output libalut.0.dylib
