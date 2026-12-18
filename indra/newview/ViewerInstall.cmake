@@ -144,9 +144,9 @@ elseif (WINDOWS)
     if ($ENV{MSYSTEM_CARCH} MATCHES aarch64)
         install(
             PROGRAMS
-                ${prefix_result}/../bin/libcrypto-3-arm64.dll
-                ${prefix_result}/../bin/libssl-3-arm64.dll
-                ${prefix_result}/../bin/libcurl.dll
+                ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libcrypto-3-arm64.dll
+                ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libssl-3-arm64.dll
+                ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libcurl.dll
             DESTINATION .
             )
         set(BOOST_PLATFORM a${ADDRESS_SIZE})
@@ -155,7 +155,7 @@ elseif (WINDOWS)
     endif ()
 
     # Detect the actual Boost DLL suffix from vcpkg-installed binaries.
-    file(GLOB _boost_context_dlls "${prefix_result}/../bin/boost_context-*.dll")
+    file(GLOB _boost_context_dlls "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_context-*.dll")
     if (_boost_context_dlls)
         list(GET _boost_context_dlls 0 _boost_context_dll)
         get_filename_component(_boost_context_dll_name "${_boost_context_dll}" NAME_WE)
@@ -168,39 +168,39 @@ elseif (WINDOWS)
     install(
         PROGRAMS
             ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${VIEWER_BINARY_NAME}.exe
-            ${prefix_result}/../bin/OpenAL32.dll
-            ${prefix_result}/../bin/alut.dll
-            ${prefix_result}/../bin/boost_context${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_fiber${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_filesystem${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_json${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_process${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_program_options${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_thread${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_url${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/brotlicommon.dll
-            ${prefix_result}/../bin/brotlidec.dll
-            ${prefix_result}/../bin/bz2.dll
-            ${prefix_result}/../bin/fmt.dll
-            ${prefix_result}/../bin/freetype.dll
-            ${prefix_result}/../bin/hunspell-1.7-0.dll
-            ${prefix_result}/../bin/iconv-2.dll
-            ${prefix_result}/../bin/jpeg62.dll
-            ${prefix_result}/../bin/libapr-1.dll
-            ${prefix_result}/../bin/libaprutil-1.dll
-            ${prefix_result}/../bin/libexpat.dll
-            ${prefix_result}/../bin/libpng16.dll
-            ${prefix_result}/../bin/libxml2.dll
-            ${prefix_result}/../bin/meshoptimizer.dll
-            ${prefix_result}/../bin/libminizip.dll
-            ${prefix_result}/../bin/nghttp2.dll
-            ${prefix_result}/../bin/ogg.dll
-            ${prefix_result}/../bin/openjp2.dll
-            ${prefix_result}/../bin/SDL3.dll
-            ${prefix_result}/../bin/vorbis.dll
-            ${prefix_result}/../bin/vorbisenc.dll
-            ${prefix_result}/../bin/vorbisfile.dll
-            ${prefix_result}/../bin/libz.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/OpenAL32.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/alut.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_context${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_fiber${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_filesystem${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_json${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_process${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_program_options${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_thread${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_url${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/brotlicommon.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/brotlidec.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/bz2.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/fmt.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/freetype.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/hunspell-1.7-0.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/iconv-2.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/jpeg62.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libapr-1.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libaprutil-1.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libexpat.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libpng16.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libxml2.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/meshoptimizer.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libminizip.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/nghttp2.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/ogg.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/openjp2.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/SDL3.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/vorbis.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/vorbisenc.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/vorbisfile.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libz.dll
         DESTINATION .
         )
 
@@ -213,11 +213,11 @@ elseif (WINDOWS)
 
     install(
         PROGRAMS
-            ${prefix_result}/../bin/boost_context${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/boost_fiber${BOOST_DLL_SFX}.dll
-            ${prefix_result}/../bin/libapr-1.dll
-            ${prefix_result}/../bin/libaprutil-1.dll
-            ${prefix_result}/../bin/libexpat.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_context${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/boost_fiber${BOOST_DLL_SFX}.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libapr-1.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libaprutil-1.dll
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/libexpat.dll
         DESTINATION llplugin
         )
 

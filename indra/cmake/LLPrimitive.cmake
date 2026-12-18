@@ -116,10 +116,10 @@ if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKIN
             set(BOOST_LIBRARY_SUFFIX -mt)
         endif ()
     elseif (WINDOWS)
-        set(BOOST_CFLAGS -I${prefix_result}/../include)
-        set(BOOST_LIBS -L${prefix_result})
+        set(BOOST_CFLAGS -I${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include)
+        set(BOOST_LIBS -L${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib)
       # Detect actual toolset/version suffix from vcpkg-installed libs.
-      file(GLOB _boost_context_libs "${prefix_result}/boost_context-*.lib")
+      file(GLOB _boost_context_libs "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/boost_context-*.lib")
       if (_boost_context_libs)
         list(GET _boost_context_libs 0 _boost_context_lib)
         get_filename_component(_boost_context_name "${_boost_context_lib}" NAME_WE)
