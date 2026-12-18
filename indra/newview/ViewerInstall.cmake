@@ -45,13 +45,13 @@ if (DARWIN)
           DESTINATION ../../..
           RENAME .VolumeIcon.icns
         )
-    else ()
-        install(FILES
-            secondlife.icns
-            RENAME ${VIEWER_CHANNEL}.icns
-            DESTINATION .
-            )
     endif ()
+
+    install(FILES
+        secondlife.icns
+        RENAME ${VIEWER_CHANNEL}.icns
+        DESTINATION .
+        )
 
     install(FILES
         licenses-mac.txt
