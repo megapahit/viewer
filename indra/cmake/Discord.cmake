@@ -36,6 +36,10 @@ if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKIN
     endif ()
     if (DARWIN)
         execute_process(
+            COMMAND codesign --remove-signature libdiscord_partner_sdk.dylib
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/discord_social_sdk/lib/release
+            )
+        execute_process(
             COMMAND lipo
                 libdiscord_partner_sdk.dylib
                 -thin ${CMAKE_OSX_ARCHITECTURES}
