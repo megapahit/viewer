@@ -38,13 +38,20 @@ if (DARWIN)
         DESTINATION .
         )
 
-    if (NOT PACKAGE)
+    if (PACKAGE)
+        install(PROGRAMS ${VIEWER_APP_EXE} DESTINATION ../MacOS)
+        install(
+          FILES ${CMAKE_CURRENT_SOURCE_DIR}/installers/darwin/release-dmg/_VolumeIcon.icns
+          DESTINATION ../../..
+          RENAME .VolumeIcon.icns
+        )
+    else ()
         install(FILES
             secondlife.icns
             RENAME ${VIEWER_CHANNEL}.icns
             DESTINATION .
             )
-    endif (NOT PACKAGE)
+    endif ()
 
     install(FILES
         licenses-mac.txt
