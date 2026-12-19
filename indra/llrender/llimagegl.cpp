@@ -380,7 +380,7 @@ S64 LLImageGL::dataFormatBytes(S32 dataformat, S32 width, S32 height)
     switch (dataformat)
     {
 #if GL_EXT_texture_compression_s3tc || GL_EXT_texture_compression_dxt1 \
-	    || GL_EXT_texture_sRGB || GL_EXT_texture_compression_s3tc_srgb
+        || GL_EXT_texture_sRGB || GL_EXT_texture_compression_s3tc_srgb
     case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
     case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT:
     case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
@@ -2550,7 +2550,7 @@ bool LLImageGL::isCompressed()
     switch (mFormatPrimary)
     {
 #if GL_EXT_texture_compression_s3tc || GL_EXT_texture_compression_dxt1 \
-	    || GL_EXT_texture_sRGB || GL_EXT_texture_compression_s3tc_srgb
+        || GL_EXT_texture_sRGB || GL_EXT_texture_compression_s3tc_srgb
     case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
     case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT:
     case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
@@ -2615,7 +2615,9 @@ void LLImageGL::updatePickMask(S32 width, S32 height, const U8* data_in)
     }
 }
 
-bool LLImageGL::getMask(const LLVector2 &tc)
+// [RLVa:KB] - Checked: RLVa-2.2 (@setoverlay)
+bool LLImageGL::getMask(const LLVector2 &tc) const
+// [/RLVa:KB]
 {
     bool res = true;
 

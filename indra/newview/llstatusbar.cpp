@@ -100,7 +100,6 @@
 
 #include <boost/json.hpp>
 
-
 //
 // Globals
 //

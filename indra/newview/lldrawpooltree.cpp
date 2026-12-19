@@ -72,7 +72,16 @@ void LLDrawPoolTree::renderDeferred(S32 pass)
     }
 
 
-    gGL.getTexUnit(sDiffTex)->bindFast(mTexturep);
+// [SL:KB] - Patch: Render-TextureToggle (Catznip-4.0)
+    LLViewerTexture* texturep = mTexturep;
+    if (!LLPipeline::sRenderTextures && LLViewerFetchedTexture::sDefaultDiffuseImagep.notNull())
+    {
+        texturep = LLViewerFetchedTexture::sDefaultDiffuseImagep;
+        texturep->addTextureStats(1024.f * 1024.f);
+    }
+    gGL.getTexUnit(sDiffTex)->bindFast(texturep);
+// [/SL:KB]
+//    gGL.getTexUnit(sDiffTex)->bindFast(mTexturep);
     mTexturep->addTextureStats(1024.f * 1024.f); // <=== keep Linden tree textures at full res
 
     for (std::vector<LLFace*>::iterator iter = mDrawFace.begin();
