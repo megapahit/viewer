@@ -63,8 +63,7 @@ jobs:
             -DVIEWER_BINARY_NAME:STRING=megapahit \
             -DBUILD_SHARED_LIBS:BOOL=OFF \
             -DINSTALL:BOOL=ON \
-            -DPACKAGE:BOOL=OFF \
-            -DCMAKE_INSTALL_PREFIX:PATH=newview/Megapahit.app/Contents/Resources \
+            -DPACKAGE:BOOL=ON \
             -DCMAKE_OSX_ARCHITECTURES:STRING=$(uname -m) \
             -DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=12 \
             -DENABLE_SIGNING:BOOL=ON \
@@ -77,33 +76,33 @@ jobs:
           cd build-macos
           make -j$(sysctl -n hw.ncpu)
 
-      - name: Install into app bundle
+      - name: Package with CPack
         shell: bash
         run: |
+          # Builds and signs the app bundle, then makes a read-write DMG with
+          # the background, layout and volume icon.
           cd build-macos
-          make install
+          cpack -G Bundle
 
       - name: Read version
         id: version
         shell: bash
         run: echo "version=$(cat indra/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
 
-      - name: Package .app into a .dmg
+      - name: Compress the DMG
         shell: bash
         run: |
-          cd build-macos/newview
-          dmg="Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).dmg"
-          mkdir dmg-root
-          ditto Megapahit.app dmg-root/Megapahit.app
-          ln -s /Applications dmg-root/Applications
-          # hdiutil sometimes fails with "Resource busy" on hosted runners.
+          # CPack's DMG is read-write; convert it to a compressed read-only one.
+          cd build-macos
+          src=$(ls Megapahit-*-$(uname -m).dmg)
+          dst="newview/Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).dmg"
+          # diskutil sometimes fails with "Resource busy" on hosted runners.
           for attempt in 1 2 3; do
-            hdiutil create -volname Megapahit -srcfolder dmg-root -fs HFS+ \
-              -format UDZO -imagekey zlib-level=9 -ov "$dmg" && break
+            diskutil image create from --format UDZO "$src" "$dst" && break
             [ "$attempt" = 3 ] && exit 1
+            rm -f "$dst"
             sleep 10
           done
-          rm -rf dmg-root
 
       - name: Verify signature survived packaging
         shell: bash
