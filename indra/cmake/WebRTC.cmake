@@ -76,7 +76,15 @@ if (DARWIN)
         target_link_libraries( ll::webrtc INTERFACE webrtc )
     endif ()
     target_link_libraries( ll::webrtc INTERFACE ll::oslibraries )
-    if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/webrtc_installed OR NOT ${webrtc_installed} EQUAL 0)
+    # Check the library itself, as the tracking files are already up to
+    # date by this point.
+    execute_process(
+        COMMAND lipo -archs libwebrtc.a
+        WORKING_DIRECTORY ${ARCH_PREBUILT_DIRS_RELEASE}
+        OUTPUT_VARIABLE webrtc_archs
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if (NOT webrtc_archs STREQUAL CMAKE_OSX_ARCHITECTURES)
         execute_process(
             COMMAND lipo libwebrtc.a
                 -thin ${CMAKE_OSX_ARCHITECTURES}

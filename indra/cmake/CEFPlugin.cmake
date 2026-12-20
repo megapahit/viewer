@@ -248,7 +248,16 @@ elseif (DARWIN)
         ${APPKIT_LIBRARY}
        )
 
-    if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/dullahan_installed OR NOT ${dullahan_installed} EQUAL 0)
+    # Check the framework itself: by this point use_prebuilt_binary() has
+    # already recorded the download, so the tracking files can't tell
+    # whether it has been thinned yet.
+    execute_process(
+        COMMAND lipo -archs Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
+        WORKING_DIRECTORY ${ARCH_PREBUILT_DIRS_RELEASE}
+        OUTPUT_VARIABLE cef_archs
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if (NOT cef_archs STREQUAL CMAKE_OSX_ARCHITECTURES)
         execute_process(
             COMMAND lipo Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
                 -thin ${CMAKE_OSX_ARCHITECTURES}
