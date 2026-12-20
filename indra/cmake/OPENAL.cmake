@@ -23,6 +23,7 @@ if (USE_OPENAL)
   endif ()
   target_compile_definitions( ll::openal INTERFACE LL_OPENAL=1)
   if (${LINUX_DISTRO} MATCHES freedesktop)
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES x86-64)
   use_prebuilt_binary(openal)
       file(REMOVE
           ${ARCH_PREBUILT_DIRS_RELEASE}/libopenal.so
@@ -34,7 +35,41 @@ if (USE_OPENAL)
           ${LIBS_PREBUILT_DIR}/include/AL/efx-creative.h
           ${LIBS_PREBUILT_DIR}/include/AL/efx-presets.h
           ${LIBS_PREBUILT_DIR}/include/AL/efx.h
-  )
+      )
+    elseif (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/openal_installed OR NOT ${openal_installed} EQUAL 0)
+      if (NOT EXISTS ${CMAKE_BINARY_DIR}/freealut-master.tar.gz)
+        file(DOWNLOAD
+          https://github.com/vancegroup/freealut/archive/refs/heads/master.tar.gz
+          ${CMAKE_BINARY_DIR}/freealut-master.tar.gz
+        )
+      endif ()
+      file(ARCHIVE_EXTRACT
+        INPUT ${CMAKE_BINARY_DIR}/freealut-master.tar.gz
+        DESTINATION ${CMAKE_BINARY_DIR}
+      )
+      try_compile(FREEALUT_RESULT
+        PROJECT Alut
+        SOURCE_DIR ${CMAKE_BINARY_DIR}/freealut-master
+        BINARY_DIR ${CMAKE_BINARY_DIR}/freealut-master
+        TARGET alut
+        CMAKE_FLAGS
+          -DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}
+          -DCMAKE_INSTALL_PREFIX:PATH=${LIBS_PREBUILT_DIR}
+          -DCMAKE_INSTALL_LIBDIR:PATH=${ARCH_PREBUILT_DIRS_RELEASE}
+          -DBUILD_SHARED_LIBS:BOOL=OFF
+          -DBUILD_EXAMPLES:BOOL=OFF
+          -DBUILD_TESTS:BOOL=OFF
+          -DCMAKE_POLICY_VERSION_MINIMUM:STRING=3.5
+        OUTPUT_VARIABLE openal_installed
+      )
+      if (${FREEALUT_RESULT})
+          execute_process(
+            COMMAND ${CMAKE_MAKE_PROGRAM} install
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/freealut-master
+          )
+          file(WRITE ${PREBUILD_TRACKING_DIR}/openal_installed "${openal_installed}")
+      endif ()
+    endif ()
   endif ()
 
   if (FALSE)

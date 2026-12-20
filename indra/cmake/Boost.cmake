@@ -38,7 +38,7 @@ elseif (WINDOWS)
                     "Check that vcpkg installed boost into ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib.")
   endif ()
 endif ()
-if ((${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)) AND (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/boost_installed OR NOT ${boost_installed} EQUAL 0))
+if (((${LINUX_DISTRO} MATCHES debian OR (${LINUX_DISTRO} MATCHES freedesktop)) AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)) AND (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/boost_installed OR NOT ${boost_installed} EQUAL 0))
     if (NOT EXISTS ${CMAKE_BINARY_DIR}/boost_1_90_0.tar.bz2)
         file(DOWNLOAD
             https://archives.boost.io/release/1.90.0/source/boost_1_90_0.tar.bz2
@@ -59,7 +59,7 @@ if ((${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_
     )
     file(WRITE ${PREBUILD_TRACKING_DIR}/boost_installed "${boost_installed}")
 endif ()
-if (NOT (${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian AND CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)))
+if (NOT ((${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian)) AND CMAKE_SYSTEM_PROCESSOR MATCHES x86_64))
   target_link_libraries( ll::boost INTERFACE
     boost_context${sfx}
     boost_fiber${sfx}
@@ -78,6 +78,8 @@ if (NOT (${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian 
   # Boost 1.90 itself; Boost.System is header-only there (no library since 1.89).
   if (${LINUX_DISTRO} MATCHES fedora OR (DARWIN AND NOT DARWIN_USE_HOMEBREW))
     target_link_libraries( ll::boost INTERFACE boost_system${sfx})
+  elseif (${LINUX_DISTRO} MATCHES freedesktop)
+    target_include_directories(ll::boost SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
   endif ()
   target_compile_definitions( ll::boost INTERFACE BOOST_BIND_GLOBAL_PLACEHOLDERS )
   return()

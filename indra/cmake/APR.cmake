@@ -5,6 +5,57 @@ include_guard()
 
 add_library( ll::apr INTERFACE IMPORTED )
 
+if (${LINUX_DISTRO} MATCHES freedesktop AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64) AND (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/apr_suite_installed OR NOT ${apr_suite_installed} EQUAL 0))
+  set(ENV{CFLAGS} "$ENV{CFLAGS} -fPIC")
+  if (NOT EXISTS ${CMAKE_BINARY_DIR}/apr-1.7.6.tar.bz2)
+    file(DOWNLOAD
+      https://dlcdn.apache.org/apr/apr-1.7.6.tar.bz2
+      ${CMAKE_BINARY_DIR}/apr-1.7.6.tar.bz2
+      )
+  endif ()
+  file(ARCHIVE_EXTRACT
+    INPUT ${CMAKE_BINARY_DIR}/apr-1.7.6.tar.bz2
+    DESTINATION ${CMAKE_BINARY_DIR}
+    )
+  execute_process(
+    COMMAND ./configure --host=${TARGET_HOST} --prefix=${LIBS_PREBUILT_DIR} --libdir=${ARCH_PREBUILT_DIRS_RELEASE} --disable-shared
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-1.7.6
+    )
+  execute_process(
+    COMMAND make -j${MAKE_JOBS}
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-1.7.6
+    )
+  execute_process(
+    COMMAND make install
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-1.7.6
+    )
+  if (NOT EXISTS ${CMAKE_BINARY_DIR}/apr-util-1.6.6.tar.bz2)
+    file(DOWNLOAD
+      https://dlcdn.apache.org/apr/apr-util-1.6.6.tar.bz2
+      ${CMAKE_BINARY_DIR}/apr-util-1.6.6.tar.bz2
+      )
+  endif ()
+  file(ARCHIVE_EXTRACT
+    INPUT ${CMAKE_BINARY_DIR}/apr-util-1.6.6.tar.bz2
+    DESTINATION ${CMAKE_BINARY_DIR}
+    )
+  execute_process(
+    COMMAND ./configure --host=${TARGET_HOST} --prefix=${LIBS_PREBUILT_DIR} --libdir=${ARCH_PREBUILT_DIRS_RELEASE} --with-apr=${LIBS_PREBUILT_DIR}/bin/apr-1-config
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-util-1.6.6
+    )
+  execute_process(
+    COMMAND make -j${MAKE_JOBS}
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-util-1.6.6
+    )
+  execute_process(
+    COMMAND make install
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/apr-util-1.6.6
+    RESULT_VARIABLE apr_suite_installed
+    )
+  unset(ENV{CFLAGS})
+  file(WRITE ${PREBUILD_TRACKING_DIR}/apr_suite_installed "${apr_suite_installed}")
+endif ()
+
 if (NOT (${LINUX_DISTRO} MATCHES freedesktop))
   if (WINDOWS)
     target_include_directories(ll::apr SYSTEM INTERFACE ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include)

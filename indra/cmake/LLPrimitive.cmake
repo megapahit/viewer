@@ -22,8 +22,42 @@ endif()
 
 #use_prebuilt_binary(colladadom)
 if (${LINUX_DISTRO} MATCHES freedesktop)
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)
 use_prebuilt_binary(minizip-ng) # needed for colladadom
 #use_prebuilt_binary(libxml2)
+    elseif (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/minizip-ng_installed OR NOT ${minizip-ng_installed} EQUAL 0)
+      if (NOT EXISTS ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2.tar.gz)
+        file(DOWNLOAD
+          https://github.com/zlib-ng/minizip-ng/archive/refs/tags/4.2.2.tar.gz
+          ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2.tar.gz
+          )
+      endif ()
+      file(ARCHIVE_EXTRACT
+        INPUT ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2.tar.gz
+        DESTINATION ${CMAKE_BINARY_DIR}
+        )
+      try_compile(MINIZIPNG_RESULT
+        PROJECT minizip-ng
+        SOURCE_DIR ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2
+        BINARY_DIR ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2
+        CMAKE_FLAGS
+          -DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}
+          -DCMAKE_INSTALL_PREFIX:PATH=${LIBS_PREBUILT_DIR}
+          -DCMAKE_INSTALL_LIBDIR:PATH=${ARCH_PREBUILT_DIRS_RELEASE}
+          -DMZ_BZIP2:BOOL=OFF
+          -DMZ_LZMA:BOOL=OFF
+          -DMZ_PPMD:BOOL=OFF
+          -DMZ_OPENSSL:BOOL=OFF
+        OUTPUT_VARIABLE minizip-ng_installed
+        )
+      if (${MINIZIPNG_RESULT})
+          execute_process(
+            COMMAND ${CMAKE_MAKE_PROGRAM} install
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/minizip-ng-4.2.2
+            )
+          file(WRITE ${PREBUILD_TRACKING_DIR}/minizip-ng_installed "${minizip-ng_installed}")
+      endif ()
+    endif ()
 
 find_library(MINIZIPNG_LIBRARY
     NAMES
@@ -55,7 +89,11 @@ endif ()
 if (${LINUX_DISTRO} MATCHES arch OR (${LINUX_DISTRO} MATCHES gentoo) OR DARWIN OR WINDOWS)
     set(Minizip_INCLUDE_DIRS ${Minizip_INCLUDE_DIRS}/minizip)
 elseif (${LINUX_DISTRO} MATCHES freedesktop)
-    set(Minizip_INCLUDE_DIRS ${LIBS_PREBUILT_DIR}/include/minizip-ng)
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)
+        set(Minizip_INCLUDE_DIRS ${LIBS_PREBUILT_DIR}/include/minizip-ng)
+    else()
+        set(Minizip_INCLUDE_DIRS ${LIBS_PREBUILT_DIR}/include/minizip)
+    endif()
     set(Minizip_LIBRARY_DIRS ${ARCH_PREBUILT_DIRS_RELEASE})
 endif ()
 pkg_search_module(Libxml2 REQUIRED libxml-2.0)
