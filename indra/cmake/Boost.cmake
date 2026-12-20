@@ -54,7 +54,7 @@ if ((${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/boost_1_90_0
     )
     execute_process(
-        COMMAND ./b2 install
+        COMMAND ./b2 link=static install
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/boost_1_90_0
     )
     file(WRITE ${PREBUILD_TRACKING_DIR}/boost_installed "${boost_installed}")
