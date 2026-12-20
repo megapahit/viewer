@@ -19,11 +19,11 @@ if (DARWIN)
     set(sfx -mt)
   endif ()
 elseif (WINDOWS)
-  target_include_directories( ll::boost SYSTEM INTERFACE ${prefix_result}/../include)
-  target_link_directories( ll::boost INTERFACE ${prefix_result})
+  target_include_directories( ll::boost SYSTEM INTERFACE ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include)
+  target_link_directories( ll::boost INTERFACE ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib)
   # Detect the actual toolset/version suffix from whatever vcpkg installed.
   # Glob for boost_context-*.lib and strip the known prefix to get the suffix.
-  file(GLOB _boost_context_libs "${prefix_result}/boost_context-*.lib")
+  file(GLOB _boost_context_libs "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/boost_context-*.lib")
   if (_boost_context_libs)
     list(GET _boost_context_libs 0 _boost_context_lib)
     get_filename_component(_boost_context_name "${_boost_context_lib}" NAME_WE)
@@ -35,10 +35,10 @@ elseif (WINDOWS)
       set(sfx -vc145-mt-x64-1_92)
     endif ()
     message(WARNING "Could not detect Boost suffix via glob; using fallback '${sfx}'. "
-                    "Check that vcpkg installed boost into ${prefix_result}.")
+                    "Check that vcpkg installed boost into ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib.")
   endif ()
 endif ()
-if ((${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)) AND (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/boost_installed OR NOT ${boost_installed} EQUAL 0))
+if (((${LINUX_DISTRO} MATCHES debian OR (${LINUX_DISTRO} MATCHES freedesktop)) AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)) AND (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/boost_installed OR NOT ${boost_installed} EQUAL 0))
     if (NOT EXISTS ${CMAKE_BINARY_DIR}/boost_1_90_0.tar.bz2)
         file(DOWNLOAD
             https://archives.boost.io/release/1.90.0/source/boost_1_90_0.tar.bz2
@@ -54,12 +54,12 @@ if ((${LINUX_DISTRO} MATCHES debian AND NOT (CMAKE_SYSTEM_PROCESSOR MATCHES x86_
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/boost_1_90_0
     )
     execute_process(
-        COMMAND ./b2 install
+        COMMAND ./b2 link=static install
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/boost_1_90_0
     )
     file(WRITE ${PREBUILD_TRACKING_DIR}/boost_installed "${boost_installed}")
 endif ()
-if (NOT (${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian AND CMAKE_SYSTEM_PROCESSOR MATCHES x86_64)))
+if (NOT ((${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian)) AND CMAKE_SYSTEM_PROCESSOR MATCHES x86_64))
   target_link_libraries( ll::boost INTERFACE
     boost_context${sfx}
     boost_fiber${sfx}
@@ -78,6 +78,8 @@ if (NOT (${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian 
   # Boost 1.90 itself; Boost.System is header-only there (no library since 1.89).
   if (${LINUX_DISTRO} MATCHES fedora OR (DARWIN AND NOT DARWIN_USE_HOMEBREW))
     target_link_libraries( ll::boost INTERFACE boost_system${sfx})
+  elseif (${LINUX_DISTRO} MATCHES freedesktop)
+    target_include_directories(ll::boost SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
   endif ()
   target_compile_definitions( ll::boost INTERFACE BOOST_BIND_GLOBAL_PLACEHOLDERS )
   return()

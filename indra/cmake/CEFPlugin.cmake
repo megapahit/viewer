@@ -170,6 +170,9 @@ elseif (CMAKE_SYSTEM_PROCESSOR MATCHES aarch64)
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/dullahan-1.26.0-CEF_139.0.40/src
             )
         file(MAKE_DIRECTORY ${LIBS_PREBUILT_DIR}/include/cef)
+        if (${LINUX_DISTRO} MATCHES freedesktop)
+            set(FORTIFY_FLAG -U_FORTIFY_SOURCE)
+        endif ()
         try_compile(DULLAHAN_RESULT
             PROJECT dullahan
             SOURCE_DIR ${CMAKE_BINARY_DIR}/dullahan-1.26.0-CEF_139.0.40
@@ -179,6 +182,7 @@ elseif (CMAKE_SYSTEM_PROCESSOR MATCHES aarch64)
                 -DCMAKE_INSTALL_PREFIX:PATH=${LIBS_PREBUILT_DIR}
                 -DCMAKE_INSTALL_LIBDIR:PATH=${ARCH_PREBUILT_DIRS_RELEASE}
                 -DCMAKE_BUILD_WITH_INSTALL_RPATH:BOOL=ON
+                -DCMAKE_CXX_FLAGS:STRING=${FORTIFY_FLAG}
                 -DUSE_SPOTIFY_CEF:BOOL=ON
                 -DSPOTIFY_CEF_URL:STRING=https://cef-builds.spotifycdn.com/cef_binary_139.0.40%2Bg465474a%2Bchromium-139.0.7258.139_linuxarm64_minimal.tar.bz2
                 -DPROJECT_ARCH:STRING=${CMAKE_SYSTEM_PROCESSOR}

@@ -2749,6 +2749,7 @@ if (DARWIN)
       CACHE STRING "Bundle Property List file.")
     set(CPACK_BUNDLE_ICON ${CMAKE_CURRENT_SOURCE_DIR}/secondlife.icns
       CACHE STRING "Bundle icon file.")
+    set(CPACK_PACKAGE_FILE_NAME ${CPACK_BUNDLE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_OSX_ARCHITECTURES})
 
     if (FALSE)
       add_custom_target(llpackage ALL DEPENDS ${VIEWER_BINARY_NAME})

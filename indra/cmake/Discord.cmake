@@ -11,7 +11,7 @@ if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKIN
         set(PREFIX_PATH $ENV{HOME}/Downloads)
     endif ()
     file(ARCHIVE_EXTRACT
-        INPUT ${PREFIX_PATH}/DiscordSocialSdk-1.11.25595.zip
+        INPUT ${PREFIX_PATH}/DiscordSocialSdk-1.11.25943.zip
         DESTINATION ${CMAKE_BINARY_DIR}
         )
     file(MAKE_DIRECTORY ${LIBS_PREBUILT_DIR}/include/discord_sdk)
@@ -35,6 +35,10 @@ if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKIN
         set(LIBRARY_EXTENSION so)
     endif ()
     if (DARWIN)
+        execute_process(
+            COMMAND codesign --remove-signature libdiscord_partner_sdk.dylib
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/discord_social_sdk/lib/release
+            )
         execute_process(
             COMMAND lipo
                 libdiscord_partner_sdk.dylib
