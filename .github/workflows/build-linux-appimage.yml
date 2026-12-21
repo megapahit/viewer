@@ -68,10 +68,15 @@ jobs:
           OUT_DIR: ${{ github.workspace }}/build-appimage
         run: scripts/appimage/build-in-container.sh
 
+      - name: Read version
+        id: version
+        shell: bash
+        run: echo "version=$(cat build-appimage/${{ matrix.arch }}/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
+
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v6
         with:
-          name: megapahit-linux-${{ matrix.arch }}
+          name: megapahit-linux-${{ matrix.arch }}-${{ steps.version.outputs.version }}
           path: build-appimage/Megapahit-*-${{ matrix.arch }}.AppImage
           if-no-files-found: error
 
