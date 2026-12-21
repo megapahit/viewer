@@ -30,8 +30,8 @@ jobs:
             runner: ubuntu-24.04-arm
 
     steps:
-      - name: Install git
-        run: apt-get update -qq && apt-get install -y --no-install-recommends git ca-certificates
+      - name: Install git, and curl and jq for the Discord SDK step
+        run: apt-get update -qq && apt-get install -y --no-install-recommends git ca-certificates curl jq
 
       - name: Checkout source
         uses: actions/checkout@v5
@@ -61,6 +61,13 @@ jobs:
           fi
           echo "revision=$revision" >> "$GITHUB_ENV"
           echo "Build revision: $revision"
+
+      - name: Fetch the Discord SDK
+        shell: bash
+        env:
+          DISCORD_SDK_REPO: ${{ vars.DISCORD_SDK_REPO }}
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: scripts/ci/fetch-discord-sdk.sh
 
       - name: Build AppImage
         env:
