@@ -21,6 +21,32 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v5
+        with:
+          # Full history: the build revision is the commit count.
+          fetch-depth: 0
+
+      - name: Set build revision
+        shell: bash
+        run: |
+          # CMake (indra/cmake/BuildVersion.cmake) uses $revision when it is set.
+          # A release tag like v26.5.1.58449 sets it; otherwise it is the
+          # commit count. safe.directory: in a container git runs as another
+          # user than the one that owns the checkout.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)\.([0-9]+)$ ]]; then
+            if [ "${BASH_REMATCH[1]}" != "$(tr -d '[:space:]' < indra/newview/VIEWER_VERSION.txt)" ]; then
+              echo "::error::Tag ${GITHUB_REF#refs/tags/} doesn't match VIEWER_VERSION.txt"
+              exit 1
+            fi
+            revision="${BASH_REMATCH[2]}"
+          else
+            revision="$(git -c safe.directory="$GITHUB_WORKSPACE" rev-list --count HEAD)"
+          fi
+          if ! [[ "$revision" =~ ^[0-9]+$ ]] || [ "$revision" -le 1 ]; then
+            echo "::error::Bad build revision '$revision'"
+            exit 1
+          fi
+          echo "revision=$revision" >> "$GITHUB_ENV"
+          echo "Build revision: $revision"
 
       - name: Set up MacPorts (installs cached deps from parameter file)
         uses: melusina-org/setup-macports@v1
@@ -87,7 +113,7 @@ jobs:
       - name: Read version
         id: version
         shell: bash
-        run: echo "version=$(cat indra/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(cat build-macos/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Compress the DMG
         shell: bash
