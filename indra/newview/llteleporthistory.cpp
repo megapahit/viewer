@@ -1,25 +1,25 @@
-/**
+/** 
  * @file llteleporthistory.cpp
  * @brief Teleport history
  *
  * $LicenseInfo:firstyear=2009&license=viewerlgpl$
  * Second Life Viewer Source Code
  * Copyright (C) 2010, Linden Research, Inc.
- *
+ * 
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation;
  * version 2.1 of the License only.
- *
+ * 
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
- *
+ * 
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
- *
+ * 
  * Linden Research, Inc., 945 Battery Street, San Francisco, CA  94111  USA
  * $/LicenseInfo$
  */
@@ -43,7 +43,9 @@
 #include "llviewerwindow.h"
 #include "llavatarname.h"
 #include "llavatarnamecache.h"
-
+// [RLVa:KB] - Checked: 2010-09-03 (RLVa-1.2.1b)
+#include "rlvhandler.h"
+// [/RLVa:KB]
 
 //////////////////////////////////////////////////////////////////////////////
 // LLTeleportHistoryItem
@@ -86,7 +88,7 @@ void LLTeleportHistory::goToItem(int idx)
         dump();
         return;
     }
-
+    
     if (idx == mCurrentItem)
     {
         LL_WARNS() << "Will not teleport to the same location." << LL_ENDL;
@@ -130,7 +132,7 @@ static void on_avatar_name_update_title(const LLAvatarName& av_name)
         // X/Y/Z location within a region etc.
         std::string new_title = STRINGIZE(username << " @ " << region);
         gViewerWindow->getWindow()->setTitle(new_title);
-    }
+    }	
 }
 
 void LLTeleportHistory::updateCurrentLocation(const LLVector3d& new_pos)
@@ -168,10 +170,18 @@ void LLTeleportHistory::updateCurrentLocation(const LLVector3d& new_pos)
             // Purge forward items (if any).
             if(mItems.size())
                 mItems.erase (mItems.begin() + mCurrentItem + 1, mItems.end());
-
+            
             // Append an empty item to the history and make it current.
-            mItems.push_back(LLTeleportHistoryItem("", LLVector3d()));
-            mCurrentItem++;
+//			mItems.push_back(LLTeleportHistoryItem("", LLVector3d()));
+//			mCurrentItem++;
+// [RLVa:KB] - Checked: 2010-09-03 (RLVa-1.2.1b) | Added: RLVa-1.2.1b
+            // Only append a new item if the list is currently empty or if not @showloc=n restricted and the last entry wasn't zero'ed out
+            if ( (mItems.size() == 0) || ((!gRlvHandler.hasBehaviour(RLV_BHVR_SHOWLOC)) && (!mItems.back().mGlobalPos.isExactlyZero())) )
+            {
+                mItems.push_back(LLTeleportHistoryItem("", LLVector3d()));
+                mCurrentItem++;
+            }
+// [RLVa:KB]
         }
 
         // Update current history item.
@@ -181,27 +191,39 @@ void LLTeleportHistory::updateCurrentLocation(const LLVector3d& new_pos)
             llassert(!"Invalid current teleport history item");
             return;
         }
-        LLVector3 new_pos_local = gAgent.getPosAgentFromGlobal(new_pos);
-        mItems[mCurrentItem].mFullTitle = getCurrentLocationTitle(true, new_pos_local);
-        mItems[mCurrentItem].mTitle = getCurrentLocationTitle(false, new_pos_local);
-        mItems[mCurrentItem].mGlobalPos = new_pos;
-        mItems[mCurrentItem].mRegionID = gAgent.getRegion()->getRegionID();
+
+// [RLVa:KB] - Checked: 2010-09-03 (RLVa-1.2.1b) | Added: RLVa-1.2.1b
+        if (!gRlvHandler.hasBehaviour(RLV_BHVR_SHOWLOC))
+        {
+// [/RLVa:KB]
+            LLVector3 new_pos_local = gAgent.getPosAgentFromGlobal(new_pos);
+            mItems[mCurrentItem].mFullTitle = getCurrentLocationTitle(true, new_pos_local);
+            mItems[mCurrentItem].mTitle = getCurrentLocationTitle(false, new_pos_local);
+            mItems[mCurrentItem].mGlobalPos	= new_pos;
+            mItems[mCurrentItem].mRegionID = gAgent.getRegion()->getRegionID();
+// [RLVa:KB] - Checked: 2010-09-03 (RLVa-1.2.1b) | Added: RLVa-1.2.1b
+        }
+        else
+        {
+            mItems[mCurrentItem] = LLTeleportHistoryItem(RlvStrings::getString(RlvStringKeys::Hidden::Parcel), LLVector3d::zero);
+        }
+// [/RLVa:KB]
     }
 
     dump();
-
+    
     if (!mGotInitialUpdate)
         mGotInitialUpdate = true;
 
     // update Viewer window title with username and region name
-    // if we are in "non-interactive mode" (SL-15999) or the debug
+    // if we are in "non-interactive mode" (SL-15999) or the debug 
     // setting to allow it is enabled (may be useful in other situations)
     if (gNonInteractive || gSavedSettings.getBOOL("UpdateAppWindowTitleBar"))
     {
         LLAvatarNameCache::get(gAgent.getID(), boost::bind(&on_avatar_name_update_title, _2));
     }
 
-    // Signal the interesting party that we've changed.
+    // Signal the interesting party that we've changed. 
     onHistoryChanged();
 }
 
@@ -252,7 +274,7 @@ std::string LLTeleportHistory::getCurrentLocationTitle(bool full, const LLVector
 void LLTeleportHistory::dump() const
 {
     LL_INFOS() << "Teleport history dump (" << mItems.size() << " items):" << LL_ENDL;
-
+    
     for (size_t i=0; i<mItems.size(); i++)
     {
         std::stringstream line;

@@ -207,7 +207,13 @@ void LLDrawPoolTerrain::renderFullShader()
     // Hack! Get the region that this draw pool is rendering from!
     LLViewerRegion *regionp = mDrawFace[0]->getDrawable()->getVObj()->getRegion();
     LLVLComposition *compp = regionp->getComposition();
-    const bool use_textures = !use_local_materials && (compp->getMaterialType() == LLTerrainMaterials::Type::TEXTURE);
+// [SL:KB] - Patch: Render-TextureToggle (Catznip-4.0)
+    // The texture shader also covers PBR terrain while the default texture is shown: all four
+    // detail textures are the same then, so how the terrain blends them doesn't matter
+    const bool show_default_texture = !LLPipeline::sRenderTextures && LLViewerFetchedTexture::sDefaultDiffuseImagep.notNull();
+    const bool use_textures = show_default_texture || (!use_local_materials && (compp->getMaterialType() == LLTerrainMaterials::Type::TEXTURE));
+// [/SL:KB]
+//    const bool use_textures = !use_local_materials && (compp->getMaterialType() == LLTerrainMaterials::Type::TEXTURE);
 
     if (use_textures)
     {
@@ -237,6 +243,14 @@ void LLDrawPoolTerrain::renderFullShaderTextures()
     LLViewerTexture *detail_texture1p = compp->mDetailTextures[1];
     LLViewerTexture *detail_texture2p = compp->mDetailTextures[2];
     LLViewerTexture *detail_texture3p = compp->mDetailTextures[3];
+// [SL:KB] - Patch: Render-TextureToggle (Catznip-4.0)
+    if (!LLPipeline::sRenderTextures && LLViewerFetchedTexture::sDefaultDiffuseImagep.notNull())
+    {
+        LLViewerTexture *default_texturep = LLViewerFetchedTexture::sDefaultDiffuseImagep;
+        default_texturep->addTextureStats(1024.f * 1024.f); // the ground isn't in the texture's face list
+        detail_texture0p = detail_texture1p = detail_texture2p = detail_texture3p = default_texturep;
+    }
+// [/SL:KB]
 
     LLVector3d region_origin_global = gAgent.getRegion()->getOriginGlobal();
     F32 offset_x = (F32)fmod(region_origin_global.mdV[VX], 1.0/(F64)sDetailScale)*sDetailScale;

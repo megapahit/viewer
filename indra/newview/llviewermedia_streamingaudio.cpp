@@ -125,7 +125,7 @@ void LLStreamingAudio_MediaPlugins::update()
         mMediaPlugin->idle();
 }
 
-extern void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel);
+extern void send_chat_from_viewer(std::string utf8_out_text, EChatType type, S32 channel); // [RLVa:KB] by value
 
 int LLStreamingAudio_MediaPlugins::isPlaying()
 {

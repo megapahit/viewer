@@ -1,25 +1,25 @@
-/**
+/** 
  * @file llavatariconctrl.h
  * @brief LLAvatarIconCtrl base class
  *
  * $LicenseInfo:firstyear=2001&license=viewerlgpl$
  * Second Life Viewer Source Code
  * Copyright (C) 2010, Linden Research, Inc.
- *
+ * 
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation;
  * version 2.1 of the License only.
- *
+ * 
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
- *
+ * 
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
- *
+ * 
  * Linden Research, Inc., 945 Battery Street, San Francisco, CA  94111  USA
  * $/LicenseInfo$
  */
@@ -47,23 +47,23 @@ public:
         bool expired();
     };
 
-    void                load    ();
-    void                save    ();
+    void				load	();
+    void				save	();
 
-    LLUUID*             get     (const LLUUID& id);
-    void                add     (const LLUUID& avatar_id,const LLUUID& icon_id);
+    LLUUID*				get		(const LLUUID& id);
+    void				add		(const LLUUID& avatar_id,const LLUUID& icon_id);
 
-    void                remove  (const LLUUID& id);
+    void				remove	(const LLUUID& id);
 protected:
+    
 
-
-    std::string mFilename;
+    std::string	mFilename;
     std::map<LLUUID,LLAvatarIconIDCacheItem> mCache;//we cache only LLUID and time
 };
 
 inline
 LLAvatarIconIDCache::LLAvatarIconIDCache()
-    :   mFilename("avatar_icons_cache.txt")
+    :	mFilename("avatar_icons_cache.txt")
 {}
 
 namespace LLAvatarIconCtrlEnums
@@ -93,17 +93,17 @@ class LLAvatarIconCtrl
 public:
     struct Params : public LLInitParam::Block<Params, LLIconCtrl::Params>
     {
-        Optional<LLUUID>        avatar_id;
-        Optional<bool>          draw_tooltip;
-        Optional<std::string>   default_icon_name;
-        Optional<S32>           symbol_hpad,
+        Optional<LLUUID>		avatar_id;
+        Optional<bool>			draw_tooltip;
+        Optional<std::string>	default_icon_name;
+        Optional<S32>			symbol_hpad,
                                 symbol_vpad,
                                 symbol_size;
-        Optional<LLAvatarIconCtrlEnums::ESymbolPos> symbol_pos;
+        Optional<LLAvatarIconCtrlEnums::ESymbolPos>	symbol_pos;
 
         Params();
     };
-
+    
 protected:
     LLAvatarIconCtrl(const Params&);
     friend class LLUICtrlFactory;
@@ -111,13 +111,17 @@ protected:
 public:
     virtual ~LLAvatarIconCtrl();
 
+// [SL:KB] - Checked: 2010-11-01 (RLVa-1.2.2a) | Added: RLVa-1.2.2a
+    bool handleToolTip(S32 x, S32 y, MASK mask) override;
+// [/SL:KB]
+
     virtual void setValue(const LLSD& value);
 
     // LLAvatarPropertiesProcessor observer trigger
     virtual void processProperties(void* data, EAvatarProcessorType type);
 
-    const LLUUID&       getAvatarId() const { return mAvatarId; }
-    const std::string&  getFullName() const { return mFullName; }
+    const LLUUID&		getAvatarId() const	{ return mAvatarId; }
+    const std::string&	getFullName() const { return mFullName; }
 
     void setDrawTooltip(bool value) { mDrawTooltip = value;}
 
@@ -126,10 +130,10 @@ protected:
     std::string                 mFullName;
     bool                        mDrawTooltip;
     std::string                 mDefaultIconName;
-    S32                         mSymbolHpad,
+    S32							mSymbolHpad,
                                 mSymbolVpad,
                                 mSymbolSize;
-    LLAvatarIconCtrlEnums::ESymbolPos   mSymbolPos;
+    LLAvatarIconCtrlEnums::ESymbolPos	mSymbolPos;
 
     bool updateFromCache();
 

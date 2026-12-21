@@ -74,6 +74,11 @@
 #include "rlvactions.h"
 
 #include <map>
+// [RLVa:KB] - Checked: 2010-02-27 (RLVa-1.2.0b)
+#include "rlvactions.h"
+#include "rlvcommon.h"
+#include "rlvhandler.h"
+// [/RLVa:KB]
 
 S32 LLFloaterIMNearbyChat::sLastSpecialChatChannel = 0;
 
@@ -145,7 +150,10 @@ bool buildGestureAutocompleteRows(
 }
 
 // legacy callback glue
-void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel);
+//void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel);
+// [RLVa:KB] - Checked: 2010-02-27 (RLVa-0.2.2)
+void send_chat_from_viewer(std::string utf8_out_text, EChatType type, S32 channel);
+// [/RLVa:KB]
 
 struct LLChatTypeTrigger {
     std::string name;
@@ -156,8 +164,6 @@ static LLChatTypeTrigger sChatTypeTriggers[] = {
     { "/whisper"    , CHAT_TYPE_WHISPER},
     { "/shout"  , CHAT_TYPE_SHOUT}
 };
-
-static std::unordered_set<S32> sRedirChatChannels, sRedirEmoteChannels;
 
 bool cb_do_nothing()
 {
@@ -543,7 +549,7 @@ void LLFloaterIMNearbyChat::onChatBoxKeystroke()
 
     auto length = raw_text.length();
 
-    if( (length > 0) && (raw_text[0] != '/') && !(RlvActions::isRlvEnabled() && !sRedirChatChannels.empty()) )  // forward slash is used for escape (eg. emote) sequences
+    if( (length > 0) && (raw_text[0] != '/') && !(RlvActions::isRlvEnabled() && (RlvActions::hasBehaviour(RLV_BHVR_REDIRCHAT))) )  // forward slash is used for escape (eg. emote) sequences
     {
         gAgent.startTyping();
     }
@@ -795,28 +801,6 @@ void LLFloaterIMNearbyChat::displaySpeakingIndicator()
     }
 }
 
-void LLFloaterIMNearbyChat::addOrRemoveRedirChatChannel(S32 channel, bool add)
-{
-    if (add)
-        sRedirChatChannels.insert(channel);
-    else
-        sRedirChatChannels.erase(channel);
-}
-
-void LLFloaterIMNearbyChat::addOrRemoveRedirEmoteChannel(S32 channel, bool add)
-{
-    if (add)
-        sRedirEmoteChannels.insert(channel);
-    else
-        sRedirEmoteChannels.erase(channel);
-}
-
-void LLFloaterIMNearbyChat::clearRedirChatChannels()
-{
-    sRedirChatChannels.clear();
-    sRedirEmoteChannels.clear();
-}
-
 void LLFloaterIMNearbyChat::sendChatFromViewer(const std::string &utf8text, EChatType type, bool animate)
 {
     sendChatFromViewer(utf8str_to_wstring(utf8text), type, animate);
@@ -836,31 +820,14 @@ void LLFloaterIMNearbyChat::sendChatFromViewer(const LLWString &wtext, EChatType
         utf8_text = utf8str_truncate(utf8_text, MAX_STRING - 1);
     }
 
-    auto prefix = utf8_out_text.substr(0, 4);
-    if (RlvActions::isRlvEnabled() && channel == 0)
+// [RLVa:KB] - Checked: 2010-03-27 (RLVa-1.2.0b) | Modified: RLVa-1.2.0b
+    if ( (0 == channel) && (RlvActions::isRlvEnabled()) )
     {
-        if (utf8_out_text.front() == '/')
-        {
-            if ((prefix == "/me " || prefix == "/me'") && !sRedirEmoteChannels.empty())
-            {
-                std::for_each(sRedirEmoteChannels.begin(), sRedirEmoteChannels.end(), [utf8_out_text,type](S32 channel){
-                    send_chat_from_viewer(utf8_out_text, type, channel);
-                });
-                return;
-            }
-        }
-        else if (!sRedirChatChannels.empty())
-        {
-            std::for_each(sRedirChatChannels.begin(), sRedirChatChannels.end(), [utf8_out_text,type](S32 channel){
-                send_chat_from_viewer(utf8_out_text, type, channel);
-            });
-            return;
-        }
-        else if (!gAgent.isAllowedToSendChat())
-        {
-            return;
-        }
+        // Adjust the (public) chat "volume" on chat and gestures (also takes care of playing the proper animation)
+        type = RlvActions::checkChatVolume(type);
+        animate &= !RlvActions::hasBehaviour( (!RlvUtil::isEmote(utf8_text)) ? RLV_BHVR_REDIRCHAT : RLV_BHVR_REDIREMOTE );
     }
+// [/RLVa:KB]
 
     // Don't animate for chats people can't hear (chat to scripts)
     if (animate && (channel == 0))
@@ -1007,8 +974,52 @@ LLWString LLFloaterIMNearbyChat::stripChannelNumber(const LLWString &mesg, S32* 
     }
 }
 
-void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel)
+//void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel)
+// [RLVa:KB] - Checked: 2010-02-27 (RLVa-1.2.0b) | Modified: RLVa-0.2.2a
+void send_chat_from_viewer(std::string utf8_out_text, EChatType type, S32 channel)
+// [/RLVa:KB]
 {
+// [RLVa:KB] - Checked: 2010-02-27 (RLVa-1.2.0b) | Modified: RLVa-1.2.0a
+    // Only process chat messages (ie not CHAT_TYPE_START, CHAT_TYPE_STOP, etc)
+    if ( (RlvActions::isRlvEnabled()) && ( (CHAT_TYPE_WHISPER == type) || (CHAT_TYPE_NORMAL == type) || (CHAT_TYPE_SHOUT == type) ) )
+    {
+        if (0 == channel)
+        {
+            // Clamp the volume of the chat if needed
+            type = RlvActions::checkChatVolume(type);
+
+            // Redirect chat if needed
+            if ( ( (gRlvHandler.hasBehaviour(RLV_BHVR_REDIRCHAT) || (gRlvHandler.hasBehaviour(RLV_BHVR_REDIREMOTE)) ) && 
+                 (gRlvHandler.redirectChatOrEmote(utf8_out_text)) ) )
+            {
+                return;
+            }
+
+            // Filter public chat if sendchat restricted
+            if (gRlvHandler.hasBehaviour(RLV_BHVR_SENDCHAT))
+                gRlvHandler.filterChat(utf8_out_text, true);
+        }
+        else
+        {
+            // Don't allow chat on a non-public channel if sendchannel restricted (unless the channel is an exception)
+            if (!RlvActions::canSendChannel(channel))
+                return;
+
+            // Don't allow chat on debug channel if @sendchat, @redirchat or @rediremote restricted (shows as public chat on viewers)
+            if (CHAT_CHANNEL_DEBUG == channel)
+            {
+                bool fIsEmote = RlvUtil::isEmote(utf8_out_text);
+                if ( (gRlvHandler.hasBehaviour(RLV_BHVR_SENDCHAT)) || 
+                     ((!fIsEmote) && (gRlvHandler.hasBehaviour(RLV_BHVR_REDIRCHAT))) || 
+                     ((fIsEmote) && (gRlvHandler.hasBehaviour(RLV_BHVR_REDIREMOTE))) )
+                {
+                    return;
+                }
+            }
+        }
+    }
+// [/RLVa:KB]
+
     LL_DEBUGS("UIUsage") << "Nearby chat, text " << utf8_out_text << " type " << type << " channel " << channel << LL_ENDL;
     if (type != CHAT_TYPE_START && type != CHAT_TYPE_STOP) // prune back some redundant logging
     {
