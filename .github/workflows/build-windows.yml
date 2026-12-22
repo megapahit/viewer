@@ -77,6 +77,13 @@ jobs:
             "libxml2[tools]:x64-windows" \
             xxhash:x64-windows
 
+      - name: Fetch the Discord SDK
+        shell: bash
+        env:
+          DISCORD_SDK_REPO: ${{ vars.DISCORD_SDK_REPO }}
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: scripts/ci/fetch-discord-sdk.sh
+
       - name: Configure (x64)
         shell: bash
         env:
@@ -98,6 +105,7 @@ jobs:
             -DADDRESS_SIZE:STRING=64 \
             -DUSE_OPENAL:BOOL=ON \
             -DUSE_FMODSTUDIO:BOOL=OFF \
+            "-DUSE_DISCORD:BOOL=$USE_DISCORD" \
             -DENABLE_MEDIA_PLUGINS:BOOL=ON \
             -DLL_TESTS:BOOL=OFF \
             -DNDOF:BOOL=ON \
