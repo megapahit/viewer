@@ -76,11 +76,13 @@ if (NOT ((${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian
   endif ()
   # Debian only reaches this point off x86_64, where Boost.cmake builds
   # Boost 1.90 itself; Boost.System is header-only there (no library since 1.89).
-  if (${LINUX_DISTRO} MATCHES fedora OR (DARWIN AND NOT DARWIN_USE_HOMEBREW))
+ if (${LINUX_DISTRO} MATCHES fedora OR (DARWIN AND NOT DARWIN_USE_HOMEBREW))
     target_link_libraries( ll::boost INTERFACE boost_system${sfx})
   elseif (${LINUX_DISTRO} MATCHES freedesktop)
     target_include_directories(ll::boost SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
-  endif ()
+elseif (${LINUX_DISTRO} MATCHES opensuse)
+    target_link_libraries(ll::boost INTERFACE boost_charconv${sfx})
+endif ()
   target_compile_definitions( ll::boost INTERFACE BOOST_BIND_GLOBAL_PLACEHOLDERS )
   return()
 endif ()
