@@ -170,6 +170,9 @@ elseif (CMAKE_SYSTEM_PROCESSOR MATCHES aarch64)
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/dullahan-1.26.0-CEF_139.0.40/src
             )
         file(MAKE_DIRECTORY ${LIBS_PREBUILT_DIR}/include/cef)
+        if (${LINUX_DISTRO} MATCHES freedesktop)
+            set(FORTIFY_FLAG -U_FORTIFY_SOURCE)
+        endif ()
         try_compile(DULLAHAN_RESULT
             PROJECT dullahan
             SOURCE_DIR ${CMAKE_BINARY_DIR}/dullahan-1.26.0-CEF_139.0.40
@@ -179,6 +182,7 @@ elseif (CMAKE_SYSTEM_PROCESSOR MATCHES aarch64)
                 -DCMAKE_INSTALL_PREFIX:PATH=${LIBS_PREBUILT_DIR}
                 -DCMAKE_INSTALL_LIBDIR:PATH=${ARCH_PREBUILT_DIRS_RELEASE}
                 -DCMAKE_BUILD_WITH_INSTALL_RPATH:BOOL=ON
+                -DCMAKE_CXX_FLAGS:STRING=${FORTIFY_FLAG}
                 -DUSE_SPOTIFY_CEF:BOOL=ON
                 -DSPOTIFY_CEF_URL:STRING=https://cef-builds.spotifycdn.com/cef_binary_139.0.40%2Bg465474a%2Bchromium-139.0.7258.139_linuxarm64_minimal.tar.bz2
                 -DPROJECT_ARCH:STRING=${CMAKE_SYSTEM_PROCESSOR}
@@ -244,45 +248,56 @@ elseif (DARWIN)
         ${APPKIT_LIBRARY}
        )
 
+    # Check the framework itself: by this point use_prebuilt_binary() has
+    # already recorded the download, so the tracking files can't tell
+    # whether it has been thinned yet.
     execute_process(
-        COMMAND lipo Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
-        COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libEGL.dylib
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output Chromium\ Embedded\ Framework.framework/Libraries/libEGL.dylib
-        COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libGLESv2.dylib
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output Chromium\ Embedded\ Framework.framework/Libraries/libGLESv2.dylib
-        COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libcef_sandbox.dylib
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output Chromium\ Embedded\ Framework.framework/Libraries/libcef_sandbox.dylib
-        COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libvk_swiftshader.dylib
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output Chromium\ Embedded\ Framework.framework/Libraries/libvk_swiftshader.dylib
-        COMMAND lipo DullahanHelper\ \(Alerts\).app/Contents/MacOS/DullahanHelper\ \(Alerts\)
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output DullahanHelper\ \(Alerts\).app/Contents/MacOS/DullahanHelper\ \(Alerts\)
-        COMMAND lipo DullahanHelper\ \(GPU\).app/Contents/MacOS/DullahanHelper\ \(GPU\)
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output DullahanHelper\ \(GPU\).app/Contents/MacOS/DullahanHelper\ \(GPU\)
-        COMMAND lipo DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
-        COMMAND lipo DullahanHelper\ \(Renderer\).app/Contents/MacOS/DullahanHelper\ \(Renderer\)
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output DullahanHelper\ \(Renderer\).app/Contents/MacOS/DullahanHelper\ \(Renderer\)
-        COMMAND lipo DullahanHelper.app/Contents/MacOS/DullahanHelper
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output DullahanHelper.app/Contents/MacOS/DullahanHelper
-        COMMAND lipo libcef_dll_wrapper.a
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output libcef_dll_wrapper.a
-        COMMAND lipo libdullahan.a
-            -thin ${CMAKE_OSX_ARCHITECTURES}
-            -output libdullahan.a
+        COMMAND lipo -archs Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
         WORKING_DIRECTORY ${ARCH_PREBUILT_DIRS_RELEASE}
+        OUTPUT_VARIABLE cef_archs
+        OUTPUT_STRIP_TRAILING_WHITESPACE
     )
+    if (NOT cef_archs STREQUAL CMAKE_OSX_ARCHITECTURES)
+        execute_process(
+            COMMAND lipo Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output Chromium\ Embedded\ Framework.framework/Chromium\ Embedded\ Framework
+            COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libEGL.dylib
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output Chromium\ Embedded\ Framework.framework/Libraries/libEGL.dylib
+            COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libGLESv2.dylib
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output Chromium\ Embedded\ Framework.framework/Libraries/libGLESv2.dylib
+            COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libcef_sandbox.dylib
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output Chromium\ Embedded\ Framework.framework/Libraries/libcef_sandbox.dylib
+            COMMAND lipo Chromium\ Embedded\ Framework.framework/Libraries/libvk_swiftshader.dylib
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output Chromium\ Embedded\ Framework.framework/Libraries/libvk_swiftshader.dylib
+            COMMAND lipo DullahanHelper\ \(Alerts\).app/Contents/MacOS/DullahanHelper\ \(Alerts\)
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output DullahanHelper\ \(Alerts\).app/Contents/MacOS/DullahanHelper\ \(Alerts\)
+            COMMAND lipo DullahanHelper\ \(GPU\).app/Contents/MacOS/DullahanHelper\ \(GPU\)
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output DullahanHelper\ \(GPU\).app/Contents/MacOS/DullahanHelper\ \(GPU\)
+            COMMAND lipo DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output DullahanHelper\ \(Plugin\).app/Contents/MacOS/DullahanHelper\ \(Plugin\)
+            COMMAND lipo DullahanHelper\ \(Renderer\).app/Contents/MacOS/DullahanHelper\ \(Renderer\)
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output DullahanHelper\ \(Renderer\).app/Contents/MacOS/DullahanHelper\ \(Renderer\)
+            COMMAND lipo DullahanHelper.app/Contents/MacOS/DullahanHelper
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output DullahanHelper.app/Contents/MacOS/DullahanHelper
+            COMMAND lipo libcef_dll_wrapper.a
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output libcef_dll_wrapper.a
+            COMMAND lipo libdullahan.a
+                -thin ${CMAKE_OSX_ARCHITECTURES}
+                -output libdullahan.a
+            WORKING_DIRECTORY ${ARCH_PREBUILT_DIRS_RELEASE}
+        )
+    endif()
 elseif (LINUX)
     if (NOT (${LINUX_DISTRO} MATCHES freedesktop))
         execute_process(

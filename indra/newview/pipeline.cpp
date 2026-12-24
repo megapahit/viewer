@@ -116,6 +116,12 @@
 #include "llcleanup.h"
 #include "gltfscenemanager.h"
 
+// [RLVa:KB] - Checked: RLVa-2.0.0
+#include "llvisualeffect.h"
+#include "rlvactions.h"
+#include "rlvlocks.h"
+// [/RLVa:KB]
+
 #include "llenvironment.h"
 #include "llsettingsvo.h"
 
@@ -153,6 +159,9 @@ bool LLPipeline::RenderDeferred;
 F32 LLPipeline::RenderDeferredSunWash;
 U32 LLPipeline::RenderFSAAType;
 F32 LLPipeline::RenderResolutionDivisor;
+// [SL:KB] - Patch: Settings-RenderResolutionMultiplier | Checked: Catznip-5.4
+F32 LLPipeline::RenderResolutionMultiplier = 1.f;
+// [/SL:KB]
 bool LLPipeline::RenderUIBuffer;
 S32 LLPipeline::RenderShadowDetail;
 S32 LLPipeline::RenderShadowSplits;
@@ -348,6 +357,12 @@ bool    LLPipeline::sRenderDeferred = false;
 bool    LLPipeline::sReflectionProbesEnabled = false;
 S32     LLPipeline::sVisibleLightCount = 0;
 bool    LLPipeline::sRenderingHUDs;
+// [SL:KB] - Patch: Render-TextureToggle (Catznip-4.0)
+bool    LLPipeline::sRenderTextures = true;
+// [/SL:KB]
+// [RLVa:KB] - @setsphere
+bool    LLPipeline::sUseDepthTexture = false;
+// [/RLVa:KB]
 F32     LLPipeline::sDistortionWaterClipPlaneMargin = 1.0125f;
 
 // EventHost API LLPipeline listener.
@@ -3382,8 +3397,15 @@ void LLPipeline::stateSort(LLDrawable* drawablep, LLCamera& camera)
 
     if (LLSelectMgr::getInstance()->mHideSelectedObjects)
     {
-        if (drawablep->getVObj().notNull() &&
-            drawablep->getVObj()->isSelected())
+// [RLVa:KB] - Checked: 2010-09-28 (RLVa-1.2.1f) | Modified: RLVa-1.2.1f
+        const LLViewerObject* pObj = drawablep->getVObj();
+        if ( (pObj) && (pObj->isSelected()) &&
+             ( (!RlvActions::isRlvEnabled()) ||
+               ( ((!pObj->isHUDAttachment()) || (!gRlvAttachmentLocks.isLockedAttachment(pObj->getRootEdit()))) &&
+                 (RlvActions::canEdit(pObj)) ) ) )
+// [/RLVa:KB]
+//        if (drawablep->getVObj().notNull() &&
+//            drawablep->getVObj()->isSelected())
         {
             return;
         }

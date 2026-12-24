@@ -458,6 +458,13 @@ inline LLVector4 operator-(const LLVector4& a)
     return LLVector4( -a.mV[VX], -a.mV[VY], -a.mV[VZ] );
 }
 
+// [RLVa:KB] - RlvBehaviourModifierCompMin/Max
+inline bool operator<(const LLVector4& lhs, const LLVector4& rhs)
+{
+    return std::tie(lhs.mV[0], lhs.mV[1], lhs.mV[2], rhs.mV[3]) < std::tie(rhs.mV[0], rhs.mV[1], rhs.mV[2], rhs.mV[3]);
+}
+// [/RLVa:KB]
+
 inline LLVector4::operator glm::vec3() const
 {
     return glm::vec3(mV[VX], mV[VY], mV[VZ]);

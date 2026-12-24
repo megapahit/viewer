@@ -11,6 +11,8 @@
 #   OUT_DIR    where the .AppImage goes   (default: $SRC_DIR/build-appimage)
 #   JOBS       parallel compile jobs      (default: nproc)
 #   AUDIO      audio backend: openal      (fmod is not supported yet)
+#   USE_DISCORD=ON  Discord status      (default: OFF; x86_64 only, needs the SDK
+#              zip named in indra/cmake/Discord.cmake in ~/Downloads)
 #   SKIP_APT=1 don't install build packages (they're already there)
 #   HOST_UID / HOST_GID  chown the output to this user when done
 
@@ -27,6 +29,7 @@ BUILD_DIR="${BUILD_DIR:-$SRC_DIR/build-appimage/$ARCH}"
 OUT_DIR="${OUT_DIR:-$SRC_DIR/build-appimage}"
 JOBS="${JOBS:-$(nproc)}"
 AUDIO="${AUDIO:-openal}"
+USE_DISCORD="${USE_DISCORD:-OFF}"
 TOOLS_DIR="$BUILD_DIR/tools"
 APPDIR="$BUILD_DIR/Megapahit.AppDir"
 
@@ -88,6 +91,7 @@ if [ ! -f "$BUILD_DIR/Makefile" ]; then
         -DCMAKE_BUILD_TYPE:STRING=Release \
         -DADDRESS_SIZE:STRING=64 \
         "${AUDIO_FLAGS[@]}" \
+        "-DUSE_DISCORD:BOOL=$USE_DISCORD" \
         -DENABLE_MEDIA_PLUGINS:BOOL=ON \
         -DLL_TESTS:BOOL=OFF \
         -DNDOF:BOOL=ON \

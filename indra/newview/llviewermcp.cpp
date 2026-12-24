@@ -98,7 +98,7 @@ static const mcp_socket_t MCP_INVALID_SOCKET = -1;
 static void mcp_close_socket(mcp_socket_t s) { if (s >= 0) ::close(s); }
 #endif
 
-extern void send_chat_from_viewer(const std::string& utf8_out_text, EChatType type, S32 channel);
+extern void send_chat_from_viewer(std::string utf8_out_text, EChatType type, S32 channel); // [RLVa:KB] by value
 
 namespace
 {

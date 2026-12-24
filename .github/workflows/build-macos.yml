@@ -21,6 +21,32 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v5
+        with:
+          # Full history: the build revision is the commit count.
+          fetch-depth: 0
+
+      - name: Set build revision
+        shell: bash
+        run: |
+          # CMake (indra/cmake/BuildVersion.cmake) uses $revision when it is set.
+          # A release tag like v26.5.1.58449 sets it; otherwise it is the
+          # commit count. safe.directory: in a container git runs as another
+          # user than the one that owns the checkout.
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)\.([0-9]+)$ ]]; then
+            if [ "${BASH_REMATCH[1]}" != "$(tr -d '[:space:]' < indra/newview/VIEWER_VERSION.txt)" ]; then
+              echo "::error::Tag ${GITHUB_REF#refs/tags/} doesn't match VIEWER_VERSION.txt"
+              exit 1
+            fi
+            revision="${BASH_REMATCH[2]}"
+          else
+            revision="$(git -c safe.directory="$GITHUB_WORKSPACE" rev-list --count HEAD)"
+          fi
+          if ! [[ "$revision" =~ ^[0-9]+$ ]] || [ "$revision" -le 1 ]; then
+            echo "::error::Bad build revision '$revision'"
+            exit 1
+          fi
+          echo "revision=$revision" >> "$GITHUB_ENV"
+          echo "Build revision: $revision"
 
       - name: Set up MacPorts (installs cached deps from parameter file)
         uses: melusina-org/setup-macports@v1
@@ -41,6 +67,13 @@ jobs:
             tail -n 80 "$log"
           done
 
+      - name: Fetch the Discord SDK
+        shell: bash
+        env:
+          DISCORD_SDK_REPO: ${{ vars.DISCORD_SDK_REPO }}
+          DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+        run: scripts/ci/fetch-discord-sdk.sh
+
       - name: Configure
         shell: bash
         run: |
@@ -55,6 +88,7 @@ jobs:
             -DADDRESS_SIZE:STRING=64 \
             -DUSE_OPENAL:BOOL=ON \
             -DUSE_FMODSTUDIO:BOOL=OFF \
+            "-DUSE_DISCORD:BOOL=$USE_DISCORD" \
             -DENABLE_MEDIA_PLUGINS:BOOL=ON \
             -DLL_TESTS:BOOL=OFF \
             -DNDOF:BOOL=ON \
@@ -63,8 +97,7 @@ jobs:
             -DVIEWER_BINARY_NAME:STRING=megapahit \
             -DBUILD_SHARED_LIBS:BOOL=OFF \
             -DINSTALL:BOOL=ON \
-            -DPACKAGE:BOOL=OFF \
-            -DCMAKE_INSTALL_PREFIX:PATH=newview/Megapahit.app/Contents/Resources \
+            -DPACKAGE:BOOL=ON \
             -DCMAKE_OSX_ARCHITECTURES:STRING=$(uname -m) \
             -DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=12 \
             -DENABLE_SIGNING:BOOL=ON \
@@ -77,33 +110,33 @@ jobs:
           cd build-macos
           make -j$(sysctl -n hw.ncpu)
 
-      - name: Install into app bundle
+      - name: Package with CPack
         shell: bash
         run: |
+          # Builds and signs the app bundle, then makes a read-write DMG with
+          # the background, layout and volume icon.
           cd build-macos
-          make install
+          cpack -G Bundle
 
       - name: Read version
         id: version
         shell: bash
-        run: echo "version=$(cat indra/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(cat build-macos/newview/viewer_version.txt)" >> "$GITHUB_OUTPUT"
 
-      - name: Package .app into a .dmg
+      - name: Compress the DMG
         shell: bash
         run: |
-          cd build-macos/newview
-          dmg="Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).dmg"
-          mkdir dmg-root
-          ditto Megapahit.app dmg-root/Megapahit.app
-          ln -s /Applications dmg-root/Applications
-          # hdiutil sometimes fails with "Resource busy" on hosted runners.
+          # CPack's DMG is read-write; convert it to a compressed read-only one.
+          cd build-macos
+          src=$(ls Megapahit-*-$(uname -m).dmg)
+          dst="newview/Megapahit-${{ steps.version.outputs.version }}-macos-$(uname -m).dmg"
+          # diskutil sometimes fails with "Resource busy" on hosted runners.
           for attempt in 1 2 3; do
-            hdiutil create -volname Megapahit -srcfolder dmg-root -fs HFS+ \
-              -format UDZO -imagekey zlib-level=9 -ov "$dmg" && break
+            diskutil image create from --format UDZO "$src" "$dst" && break
             [ "$attempt" = 3 ] && exit 1
+            rm -f "$dst"
             sleep 10
           done
-          rm -rf dmg-root
 
       - name: Verify signature survived packaging
         shell: bash

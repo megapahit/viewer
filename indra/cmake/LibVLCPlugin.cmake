@@ -25,7 +25,7 @@ if (LIBVLCPLUGIN)
             file(WRITE ${PREBUILD_TRACKING_DIR}/vlc_installed "0")
         endif ()
         execute_process(
-            COMMAND hdiutil attach -noverify vlc-3.0.24-${ARCHITECTURE}.dmg
+            COMMAND diskutil image attach vlc-3.0.24-${ARCHITECTURE}.dmg
             WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
             )
         target_include_directories( ll::libvlc SYSTEM INTERFACE /Volumes/VLC\ media\ player/VLC.app/Contents/MacOS/include)
@@ -42,7 +42,23 @@ if (LIBVLCPLUGIN)
         return()
     endif()
 
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES aarch64)
+        if (${PREBUILD_TRACKING_DIR}/sentinel_installed IS_NEWER_THAN ${PREBUILD_TRACKING_DIR}/vlc_installed OR NOT ${vlc_installed} EQUAL 0)
+            if (NOT EXISTS ${CMAKE_BINARY_DIR}/vlc-bin-3.0.24-linuxarm64.tar.zst)
+                file(DOWNLOAD
+                    https://megapahit.net/downloads/vlc-bin-3.0.24-linuxarm64.tar.zst
+                    ${CMAKE_BINARY_DIR}/vlc-bin-3.0.24-linuxarm64.tar.zst
+                )
+            endif ()
+            file(ARCHIVE_EXTRACT
+                INPUT ${CMAKE_BINARY_DIR}/vlc-bin-3.0.24-linuxarm64.tar.zst
+                DESTINATION ${LIBS_PREBUILT_DIR}
+            )
+            file(WRITE ${PREBUILD_TRACKING_DIR}/apr_suite_installed "${apr_suite_installed}")
+        endif ()
+    else ()
     use_prebuilt_binary(vlc-bin)
+    endif ()
     if (WINDOWS)
         set(LIB_SUFFIX lib)
     endif ()
