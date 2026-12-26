@@ -78,7 +78,7 @@ if (NOT ((${LINUX_DISTRO} MATCHES freedesktop OR (${LINUX_DISTRO} MATCHES debian
   # Boost 1.90 itself; Boost.System is header-only there (no library since 1.89).
   if (${LINUX_DISTRO} MATCHES fedora OR (DARWIN AND NOT DARWIN_USE_HOMEBREW))
     target_link_libraries( ll::boost INTERFACE boost_system${sfx})
-  elseif (${LINUX_DISTRO} MATCHES opensuse)
+  elseif (${LINUX_DISTRO} MATCHES arch OR (${LINUX_DISTRO} MATCHES opensuse))
     target_link_libraries(ll::boost INTERFACE boost_charconv${sfx})
   elseif (${LINUX_DISTRO} MATCHES freedesktop)
     target_include_directories(ll::boost SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
