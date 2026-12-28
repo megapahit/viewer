@@ -133,6 +133,17 @@ public:
     enum EObjectTextFilter { OTF_NONE, OTF_HUD_ATTACHMENTS };
     static void        refreshAllObjectText(EObjectTextFilter eObjFilter = OTF_NONE);
 // [/RLVa:KB]
+
+    // Font used to render in-world hover text, based on the HoverTextFontSize
+    // debug setting (0 = small, 1 = medium, 2 = large).  A larger font is
+    // selected instead of scaling the rendered glyphs, so text quality is
+    // preserved (same mechanism as LLViewerChat::getChatFont()).
+    static const LLFontGL* getHoverTextFont();
+
+    // Re-applies the hover text font to existing object hover text, so a
+    // HoverTextFontSize change takes effect immediately without relogging.
+    static void refreshAllHoverTextFonts();
+
 protected:
     LLHUDText(const U8 type);
 

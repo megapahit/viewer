@@ -486,6 +486,7 @@ public:
     void appendDebugText(const std::string &utf8text);
     void initHudText();
     void restoreHudText();
+    const std::string& getHudText() const { return mHudText; }
     void setIcon(LLViewerTexture* icon_image);
     void clearIcon();
 

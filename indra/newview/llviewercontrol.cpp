@@ -37,6 +37,7 @@
 #include "llagent.h"
 #include "llagentcamera.h"
 #include "llconsole.h"
+#include "llhudtext.h"
 #include "lldrawpoolbump.h"
 #include "lldrawpoolterrain.h"
 #include "llflexibleobject.h"
@@ -427,6 +428,13 @@ static bool handleChatFontSizeChanged(const LLSD& newvalue)
         gConsole->setFontSize(newvalue.asInteger());
     }
     return true;
+}
+
+static void handleHoverTextFontSizeChanged()
+{
+    // Re-apply the hover text font to existing in-world text so the change
+    // takes effect immediately (the setting value is already updated at this point).
+    LLHUDText::refreshAllHoverTextFonts();
 }
 
 static bool handleConsoleMaxLinesChanged(const LLSD& newvalue)
@@ -896,6 +904,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "RenderPerformanceTest", handleRenderPerfTestChanged);
     setting_setup_signal_listener(gSavedSettings, "RenderAvatarCloth", handleSetShaderChanged);
     setting_setup_signal_listener(gSavedSettings, "ChatFontSize", handleChatFontSizeChanged);
+    setting_setup_signal_listener(gSavedSettings, "HoverTextFontSize", handleHoverTextFontSizeChanged);
     setting_setup_signal_listener(gSavedSettings, "ConsoleMaxLines", handleConsoleMaxLinesChanged);
     setting_setup_signal_listener(gSavedSettings, "UploadBakedTexOld", handleUploadBakedTexOldChanged);
     setting_setup_signal_listener(gSavedSettings, "UseOcclusion", handleUseOcclusionChanged);
