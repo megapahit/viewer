@@ -6263,7 +6263,7 @@ void LLViewerObject::appendDebugText(const std::string &utf8text)
 void LLViewerObject::initHudText()
 {
     mText = (LLHUDText *)LLHUDObject::addHUDObject(LLHUDObject::LL_HUD_TEXT);
-    mText->setFont(LLFontGL::getFontSansSerif());
+    mText->setFont(LLHUDText::getHoverTextFont());
     mText->setVertAlignment(LLHUDText::ALIGN_VERT_TOP);
     mText->setMaxLines(-1);
     mText->setSourceObject(this);

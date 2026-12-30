@@ -4025,6 +4025,17 @@
       <key>Value</key>
       <string />
     </map>
+    <key>HoverTextFontSize</key>
+    <map>
+      <key>Comment</key>
+      <string>Size of in-world hover text above objects (0 = small, 1 = medium, 2 = large)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>HttpPipelining</key>
     <map>
       <key>Comment</key>

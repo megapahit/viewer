@@ -679,3 +679,45 @@ void LLHUDText::refreshAllObjectText(EObjectTextFilter eObjFilter)
     }
 }
 // [/RLVa:KB]
+
+//static
+const LLFontGL* LLHUDText::getHoverTextFont()
+{
+    // Mirrors LLViewerChat::getChatFont(): select a larger font rather than
+    // scaling the rendered glyphs, so text quality is preserved.
+    S32 font_size = gSavedSettings.getS32("HoverTextFontSize");
+    switch (font_size)
+    {
+        case 1:
+            return LLFontGL::getFontSansSerifBig();
+        case 2:
+            return LLFontGL::getFontSansSerifHuge();
+        default:
+        case 0:
+            return LLFontGL::getFontSansSerifSmall();
+    }
+}
+
+//static
+void LLHUDText::refreshAllHoverTextFonts()
+{
+    const LLFontGL* fontp = getHoverTextFont();
+    for (LLHUDText* pText : sTextObjects)
+    {
+        if (!pText || !pText->mSourceObject)
+        {
+            continue;
+        }
+
+        // Only object hover text (mHudText is set when the object's ObjectData
+        // carries a Text field); beacons and debug text are left untouched.
+        const std::string& hud_text = pText->mSourceObject->getHudText();
+        if (hud_text.empty())
+        {
+            continue;
+        }
+
+        pText->setFont(fontp);
+        pText->setString(hud_text);
+    }
+}
